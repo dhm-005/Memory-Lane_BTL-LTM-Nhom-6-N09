@@ -65,10 +65,10 @@ cd Memory-Lane_BTL-LTM-Nhom-6-N09
 ### 2. Cài đặt cơ sở dữ liệu MySQL
 1. Mở MySQL Workbench (hoặc công cụ quản lý MySQL) và chạy toàn bộ script tạo bảng và dữ liệu mẫu tại:
    ```text
-   database/schema.sql
-   database/insert.sql
+   source/database/schema.sql
+   source/database/insert.sql
    ```
-2. Sao chép file cấu hình mẫu `server/src/main/resources/db.properties.example` thành `server/src/main/resources/db.properties` và cập nhật thông tin kết nối
+2. Sao chép file cấu hình mẫu `source/server/src/main/resources/db.properties.example` thành `source/server/src/main/resources/db.properties` và cập nhật thông tin kết nối MySQL.
 
 ### 3. Chạy Server
 **Cách 1 – Chạy nhanh bằng script (Windows):**
@@ -93,7 +93,7 @@ run-client.bat
 **Cách 2 – Chạy bằng Maven hoặc kết nối qua mạng LAN / ZeroTier:**
 ```bash
 cd source/client
-mvn compile exec:java -Dexec.mainClass=com.cardgame.client.MainClient
+mvn -Dcardgame.host=127.0.0.1 -Dcardgame.port=5000 compile exec:java -Dexec.mainClass=com.cardgame.client.MainClient
 ```
 Nếu chạy Client từ máy khác trong mạng LAN, truyền địa chỉ IPv4 của máy Server:
 ```bash
@@ -111,16 +111,18 @@ mvn test
 
 ## 🔗 GIAO TIẾP (GIAO THỨC SỬ DỤNG)
 
-Client và Server giao tiếp qua **TCP Socket**, mỗi thông điệp là một chuỗi **JSON Object** trên một dòng độc lập (kết thúc bằng `\n`). Trường `type` xác định loại hành động/sự kiện. Chi tiết đầy đủ được mô tả tại `docs/PROTOCOL.md`.
+Client và Server giao tiếp qua **TCP Socket**, mỗi thông điệp là một chuỗi **JSON Object** trên một dòng độc lập (kết thúc bằng `\n`). Trường `type` xác định loại hành động/sự kiện. Chi tiết đầy đủ được mô tả tại `source/docs/PROTOCOL.md`.
 
-| Nhóm chức năng | Message `type` (Client $\rightarrow$ Server) | Payload gửi lên (Ví dụ) | Phản hồi từ Server (`type`) |
-|----------------|---------------------------------------------|-------------------------|-----------------------------|
-| Xác thực | `REGISTER` / `LOGIN` | `{"type":"LOGIN","username":"player1","password":"123"}` | `LOGIN_OK` (kèm `username`, `coins`, `points`) hoặc `ERROR` |
-| Phòng chờ | `LIST_ROOMS` / `CREATE_ROOM` / `JOIN_ROOM` | `{"type":"JOIN_ROOM","roomId":"1024"}` | `ROOMS`, `ROOM_JOINED`, `ROOM_STATE` |
-| Chuẩn bị trận | `READY` / `RPS_CHOICE` / `CHOOSE_ORDER` / `BUY_CONFIRM` | `{"type":"RPS_CHOICE","choice":"ROCK"}` | `RPS_START`, `RPS_RESULT`, `CARD_OFFERS`, `GAME_START` |
-| Trong trận PvP | `FLIP` / `USE_CARD` / `SKIP_CARD` | `{"type":"FLIP","index":5}` | `CARD_FLIP`, `ROUND_RESULT`, `TURN_CHANGED`, `GAME_OVER` |
-| Chơi đơn (Solo) | `SOLO_START` / `SOLO_LEVEL_COMPLETE` | `{"type":"SOLO_LEVEL_COMPLETE","level":5,"timeMs":45200}` | `SOLO_BEST`, `SOLO_REWARD_OK` |
-| Thống kê | `HISTORY` / `LEADERBOARD` / `CARD_COLLECTION` | `{"type":"LEADERBOARD"}` | `HISTORY`, `LEADERBOARD`, `SOLO_LEADERBOARD`, `CARD_COLLECTION` |
+| Nhóm chức năng | Message `type` (Client → Server) | Message `type` (Server → Client) |
+|----------------|--------------------------------|---------------------------------|
+| Tài khoản | `REGISTER`, `LOGIN`, `CHANGE_PASSWORD`, `LOGOUT` | `LOGIN_OK`, `PASSWORD_CHANGED`, `LOGOUT_OK`, `SESSION_REPLACED`, `ERROR` |
+| Phòng chờ | `LIST_ROOMS`, `CREATE_ROOM`, `JOIN_ROOM`, `READY`, `UNREADY`, `LEAVE_ROOM` | `ROOMS`, `LOBBY_UPDATE`, `ROOM_JOINED`, `ROOM_STATE`, `ROOM_CANCELLED`, `ROOM_LEFT` |
+| Chuẩn bị trận PvP | `RPS_CHOICE`, `CHOOSE_ORDER`, `BUY_SELECTION`, `BUY_CONFIRM` | `RPS_START`, `RPS_WAIT`, `RPS_TIE`, `RPS_RESULT`, `ORDER_SELECTED`, `CARD_OFFERS`, `BUY_CONFIRMED`, `COINS_UPDATED`, `GAME_START`, `PRIVATE_CARDS` |
+| Trong trận PvP | `FLIP`, `USE_CARD`, `SKIP_CARD`, `SHIELD_RESPONSE`, `LEAVE_MATCH` | `CARD_FLIP`, `ROUND_RESULT`, `BOARD_RESET`, `TURN_CHANGED`, `CARD_PROMPT`, `CARD_USED`, `CARD_EFFECT`, `SHIELD_PROMPT`, `SHIELD_BLOCKED`, `PRIVATE_REVEAL`, `CARD_FAILED`, `BONUS_ATTEMPT`, `LUCKY_PAIR`, `BOARD_SHUFFLED`, `TURN_SKIPPED`, `TURN_TIMEOUT`, `GAME_OVER`, `MATCH_CANCELLED` |
+| Chơi đơn (Solo) | `SOLO_START`, `SOLO_BEST`, `SOLO_LEVEL_COMPLETE` | `SOLO_BEST`, `SOLO_LEVEL_OK`, `SOLO_REWARD_OK`, `SOLO_LEADERBOARD`, `ERROR` |
+| Thống kê và dữ liệu | `HISTORY`, `LEADERBOARD`, `SOLO_LEADERBOARD`, `CARD_COLLECTION` | `HISTORY`, `LEADERBOARD`, `SOLO_LEADERBOARD`, `CARD_COLLECTION`, `ERROR` |
+
+`ERROR` là phản hồi lỗi dùng chung, bao gồm cả lỗi đăng nhập; code hiện tại không phát message `LOGIN_FAILED`. Danh sách trường dữ liệu và luồng chi tiết nằm trong `source/docs/PROTOCOL.md`.
 
 ---
 
@@ -144,6 +146,7 @@ Memory-Lane_BTL-LTM-Nhom-6-N09/
 └── source/
     ├── .gitignore
     ├── client/
+    |   ├── README.md
     │   ├── run-client.bat         # File chạy client nhanh
     │   ├── pom.xml
     │   └── src/main/java/com/cardgame/client/
@@ -154,9 +157,10 @@ Memory-Lane_BTL-LTM-Nhom-6-N09/
     │       ├── util/              # Tiện ích
     │       └── view/              # Giao diện Swing
     ├── server/
+    |   ├── README.md
+    |   ├── run-server.bat         # File chạy server nhanh
     │   ├── pom.xml
     │   └── src/
-    |       ├── run-server.bat         # File chạy server nhanh
     │       ├── main/
     │       │   ├── java/com/cardgame/server/
     │       │   │   ├── MainServer.java
