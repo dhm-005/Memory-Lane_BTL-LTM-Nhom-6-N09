@@ -2,12 +2,12 @@ package com.cardgame.client.view;
 
 import com.cardgame.client.view.components.RoundedPanel;
 import com.cardgame.client.view.components.VectorIcon;
+import com.cardgame.client.view.components.CenterFitLayout;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import static com.cardgame.client.view.UiTheme.*;
 import java.awt.geom.RoundRectangle2D;
-import java.util.function.BiConsumer;
 
 public final class WaitingPanel {
     private WaitingPanel() {
@@ -150,70 +150,24 @@ public final class WaitingPanel {
         });
         owner.readyButton.addActionListener(e -> {
             if (owner.readyButton.getText().equals("SẴN SÀNG")) {
-                owner.send("READY");
+                owner.setRoomReady(true);
                 owner.readyButton.setText("BỎ SẴN SÀNG");
             } else {
-                owner.send("UNREADY");
+                owner.setRoomReady(false);
                 owner.readyButton.setText("SẴN SÀNG");
             }
         });
         cancel.addActionListener(e -> {
             int choice = JOptionPane.showConfirmDialog(owner.frame, "Bạn có chắc chắn muốn rời phòng không?", "Rời phòng", JOptionPane.YES_NO_OPTION);
-            if (choice == JOptionPane.YES_OPTION) owner.send("LEAVE_ROOM");
+            if (choice == JOptionPane.YES_OPTION) owner.leaveRoom();
         });
 
-        p.setLayout(new InlineCenterFitLayout(700, 570, 10, null));
+        p.setLayout(new CenterFitLayout(700, 570, 10, null));
         p.add(box);
         return p;
     }
 
 
-    // Helpers embedded to preserve the original file count.
-    /**
-     * Đặt một khung con ở giữa, kích thước tối đa maxW x maxH nhưng tự co lại cho vừa cửa sổ.
-     * onSize (nếu có) được gọi trước khi đặt kích thước để khung con đổi bố cục theo không gian còn lại.
-     */
-    private static final class InlineCenterFitLayout implements LayoutManager {
-        private final int maxW, maxH, margin;
-        private final BiConsumer<Integer, Integer> onSize;
-
-        public InlineCenterFitLayout(int maxW, int maxH, int margin, BiConsumer<Integer, Integer> onSize) {
-            this.maxW = maxW;
-            this.maxH = maxH;
-            this.margin = margin;
-            this.onSize = onSize;
-        }
-
-        @Override public void addLayoutComponent(String name, Component comp) { }
-        @Override public void removeLayoutComponent(Component comp) { }
-
-        @Override
-        public Dimension preferredLayoutSize(Container parent) {
-            return new Dimension(maxW + margin * 2, maxH + margin * 2);
-        }
-
-        @Override
-        public Dimension minimumLayoutSize(Container parent) {
-            return new Dimension(0, 0);
-        }
-
-        @Override
-        public void layoutContainer(Container parent) {
-            Insets in = parent.getInsets();
-            int availW = parent.getWidth() - in.left - in.right - margin * 2;
-            int availH = parent.getHeight() - in.top - in.bottom - margin * 2;
-            int w = Math.max(0, Math.min(maxW, availW));
-            int h = Math.max(0, Math.min(maxH, availH));
-            if (onSize != null) onSize.accept(w, h);
-            int x = in.left + (parent.getWidth() - in.left - in.right - w) / 2;
-            int y = in.top + (parent.getHeight() - in.top - in.bottom - h) / 2;
-            for (Component c : parent.getComponents()) {
-                if (c.isVisible()) c.setBounds(x, y, w, h);
-            }
-        }
-    }
-
-    /** Thẻ nổi: bóng đổ mềm, viền đậm màu tím và dải tiêu đề tùy chọn. Dùng cho khung Phòng chờ. */
     private static class InlineElevatedCard extends JPanel {
         private static final int SHADOW = 14;
         private final Color fill, border, headerColor;

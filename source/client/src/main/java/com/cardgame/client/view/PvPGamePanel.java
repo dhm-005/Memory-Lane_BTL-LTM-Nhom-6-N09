@@ -1,5 +1,6 @@
 package com.cardgame.client.view;
 
+import com.cardgame.client.network.ProtocolMessageType;
 import com.cardgame.client.view.components.CardTile;
 import com.cardgame.client.view.components.RoundedPanel;
 import com.cardgame.client.view.components.VectorIcon;
@@ -61,13 +62,13 @@ public final class PvPGamePanel {
                         Toolkit.getDefaultToolkit().beep();return;
                     }
                     String code=owner.pendingCardUseCode; owner.selectingCardTarget=false; owner.pendingCardUseCode=""; owner.myTurn=false;
-                    owner.send("USE_CARD","code",code,"index",index); owner.setTurnIndicator(true); owner.refreshBoardEnabled(); return;
+                    owner.send(ProtocolMessageType.USE_CARD,"code",code,"index",index); owner.setTurnIndicator(true); owner.refreshBoardEnabled(); return;
                 }
                 if(owner.matched[index]||owner.revealed[index]||owner.locked[index])return;
                 if(!owner.myTurn){
                     Toolkit.getDefaultToolkit().beep();return;
                 }
-                owner.send("FLIP","index",index);
+                owner.send(ProtocolMessageType.FLIP,"index",index);
             }
             );
             owner.cardButtons[i]=b;
@@ -75,7 +76,7 @@ public final class PvPGamePanel {
         }
         JButton leave=owner.secondaryButton("RỜI TRẬN");
         leave.addActionListener(e->{
-            int choice=JOptionPane.showConfirmDialog(owner.frame,"Bạn chắc chắn muốn rời trận?","Xác nhận",JOptionPane.YES_NO_OPTION);if(choice==JOptionPane.YES_OPTION)owner.send("LEAVE_MATCH");
+            int choice=JOptionPane.showConfirmDialog(owner.frame,"Bạn chắc chắn muốn rời trận?","Xác nhận",JOptionPane.YES_NO_OPTION);if(choice==JOptionPane.YES_OPTION)owner.send(ProtocolMessageType.LEAVE_MATCH);
         }
         );
         JPanel bottom=new JPanel(new BorderLayout());
@@ -102,7 +103,7 @@ public final class PvPGamePanel {
         owner.skipCardButton.setVisible(false);
         owner.skipCardButton.addActionListener(e->{
             if(owner.cardPromptPhase.equals("END_TURN")&&!owner.availableCardCodes.isEmpty()){
-                owner.availableCardCodes.clear();owner.selectingCardTarget=false;owner.pendingCardUseCode="";owner.myTurn=false;owner.send("SKIP_CARD");owner.renderPrivateCards();owner.refreshBoardEnabled();
+                owner.availableCardCodes.clear();owner.selectingCardTarget=false;owner.pendingCardUseCode="";owner.myTurn=false;owner.send(ProtocolMessageType.SKIP_CARD);owner.renderPrivateCards();owner.refreshBoardEnabled();
             }
         }
         );

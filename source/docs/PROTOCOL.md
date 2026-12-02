@@ -100,8 +100,11 @@ Trường `index` xác định vị trí lá bài trên bàn chơi. Với `USE_C
 |---|---|---|
 | `ERROR` | `message` | Thông báo lỗi |
 | `LOGIN_OK` | `userId`, `username`, `coins`, `points` | Đăng nhập thành công |
+| `SESSION_REPLACED` | `message` | Phiên đăng nhập cũ bị đóng khi tài khoản đăng nhập trên kết nối khác |
 | `PASSWORD_CHANGED` | Không có | Đổi mật khẩu thành công |
 | `LOGOUT_OK` | Không có | Đăng xuất thành công |
+
+Các lỗi đăng nhập được trả bằng `ERROR`; Server hiện không phát `LOGIN_FAILED`.
 
 ### 4.2. Phòng chơi
 
@@ -212,11 +215,11 @@ Message `TURN_CHANGED` cung cấp trường `turnSeconds` để Client hiển th
 
 ## 6. Quy tắc chế độ chơi đơn
 
-- Client gửi yêu cầu bắt đầu chế độ chơi đơn bằng `SOLO_START`.
-- Server kiểm tra trạng thái đăng nhập và tiến trình hoàn thành màn chơi.
-- Server xác nhận hoàn thành màn chơi bằng `SOLO_LEVEL_OK`.
-- Client chỉ chuyển màn hoặc hiển thị kết quả cuối sau khi nhận được xác nhận từ Server.
-- Thời gian hoàn thành do Server đo và kiểm tra. Giá trị `timeMs` do Client gửi không được sử dụng làm thời gian thành tích chính thức.
+- Client xử lý bàn chơi Solo, thao tác lật thẻ và việc tìm cặp ở phía Client. Khi bắt đầu, Client gửi `SOLO_START`; Server khởi tạo trạng thái tiến trình và bộ đo thời gian cho kết nối.
+- Khi Client báo `SOLO_LEVEL_COMPLETE`, Server yêu cầu đã bắt đầu lượt Solo, cấp độ phải lần lượt từ 1 đến 5, và thời gian Server đo được phải đạt ngưỡng tối thiểu của cấp độ. Trường `timeMs` Client gửi lên hiện không được dùng để xác định thành tích.
+- Server không nhận từng thao tác lật thẻ và không xác minh rằng người chơi thực sự ghép đúng các cặp. Vì vậy, `SOLO_LEVEL_OK` xác nhận cấp độ theo các kiểm tra tiến trình/thời gian hiện có, không phải xác minh toàn bộ gameplay.
+- Thời gian chính thức được tính từ phía Server. Khi hoàn thành cấp 4 hoặc 5, Server gửi thêm `SOLO_REWARD_OK`; phản hồi hoàn tất cấp độ `SOLO_LEVEL_OK` chứa `level`, `timeMs` và `coins`.
+- `SOLO_BEST` và `SOLO_LEADERBOARD` truy vấn thành tích đã lưu. `SOLO_START` không phát phản hồi thành công riêng.
 
 ## 7. Dữ liệu và tính toàn vẹn
 
@@ -229,7 +232,7 @@ Message `TURN_CHANGED` cung cấp trường `turnSeconds` để Client hiển th
 
 Client và Server giao tiếp qua TCP Socket bằng message JSON theo từng dòng.
 
-Khi kết nối bị gián đoạn, Client thông báo tình trạng kết nối cho người chơi. Việc tự động kết nối lại không được thực hiện trong trạng thái hiện tại của hệ thống.
+Khi kết nối bị gián đoạn, Client thông báo tình trạng kết nối và thử kết nối lại theo chu kỳ 3 giây. Việc kết nối lại chỉ khôi phục kết nối TCP, không tự đăng nhập lại hay khôi phục trạng thái phòng/trận trước đó. Nếu cùng tài khoản đăng nhập trên kết nối khác, Server gửi `SESSION_REPLACED` tới kết nối cũ rồi đóng kết nối đó.
 
 ## 9. Lưu ý khi thay đổi giao thức
 

@@ -2,14 +2,13 @@ package com.cardgame.client.view;
 
 import com.cardgame.client.controller.LoginController;
 import com.cardgame.client.view.components.VectorIcon;
+import com.cardgame.client.view.components.AuthFormShell;
+import com.cardgame.client.view.components.WrappedLabel;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
 import static com.cardgame.client.view.UiTheme.*;
-import java.util.function.BiConsumer;
-import javax.swing.plaf.basic.BasicHTML;
-import javax.swing.text.View;
 
 public final class RegisterPanel {
     private RegisterPanel() {
@@ -70,7 +69,7 @@ public final class RegisterPanel {
         logoRow.setAlignmentX(Component.CENTER_ALIGNMENT);
         logoRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
-        JLabel tagline = new InlineWrapLabel("THINK FAST. MATCH SMART. WIN THE DUEL.", 1000, SwingConstants.CENTER);
+        JLabel tagline = new WrappedLabel("THINK FAST. MATCH SMART. WIN THE DUEL.", 1000, SwingConstants.CENTER);
         tagline.setFont(new Font("Segoe UI", Font.BOLD, 11));
         tagline.setForeground(PURPLE_DARK);
         tagline.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -83,12 +82,12 @@ public final class RegisterPanel {
         hero.add(new JLabel(new VectorIcon("playing-card", 145)));
         hero.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel slogan = new InlineWrapLabel("Tạo tài khoản mới<br>và bắt đầu thử thách!", 1000, SwingConstants.CENTER);
+        JLabel slogan = new WrappedLabel("Tạo tài khoản mới<br>và bắt đầu thử thách!", 1000, SwingConstants.CENTER);
         slogan.setFont(new Font("Segoe UI", Font.BOLD, 24));
         slogan.setForeground(TEXT);
         slogan.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel description = new InlineWrapLabel("Lưu thành tích và so tài cùng bạn bè", 1000, SwingConstants.CENTER);
+        JLabel description = new WrappedLabel("Lưu thành tích và so tài cùng bạn bè", 1000, SwingConstants.CENTER);
         description.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         description.setForeground(MUTED);
         description.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -138,11 +137,11 @@ public final class RegisterPanel {
         owner.styleField(confirm, "Nhập lại mật khẩu");
         confirm.putClientProperty("JPasswordField.showRevealButton", true);
 
-        JLabel userHint = new InlineWrapLabel("3–24 ký tự.", 420);
+        JLabel userHint = new WrappedLabel("3–24 ký tự.", 420);
         userHint.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         userHint.setForeground(MUTED);
         userHint.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel passHint = new InlineWrapLabel("Ít nhất 4 ký tự.", 420);
+        JLabel passHint = new WrappedLabel("Ít nhất 4 ký tự.", 420);
         passHint.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         passHint.setForeground(MUTED);
         passHint.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -247,195 +246,8 @@ public final class RegisterPanel {
         form.add(Box.createVerticalStrut(10));
         form.add(loginRow);
 
-        return InlineAuthShell.build(art, hero, form, compactBrand, BG, WHITE, BORDER, 920, 640);
+        return AuthFormShell.build(art, hero, form, compactBrand, BG, WHITE, BORDER, 920, 640);
     }
 
-
-    // Helpers embedded to preserve the original file count.
-    /**
-     * Đặt một khung con ở giữa, kích thước tối đa maxW x maxH nhưng tự co lại cho vừa cửa sổ.
-     * onSize (nếu có) được gọi trước khi đặt kích thước để khung con đổi bố cục theo không gian còn lại.
-     */
-    private static final class InlineCenterFitLayout implements LayoutManager {
-        private final int maxW, maxH, margin;
-        private final BiConsumer<Integer, Integer> onSize;
-
-        public InlineCenterFitLayout(int maxW, int maxH, int margin, BiConsumer<Integer, Integer> onSize) {
-            this.maxW = maxW;
-            this.maxH = maxH;
-            this.margin = margin;
-            this.onSize = onSize;
-        }
-
-        @Override public void addLayoutComponent(String name, Component comp) { }
-        @Override public void removeLayoutComponent(Component comp) { }
-
-        @Override
-        public Dimension preferredLayoutSize(Container parent) {
-            return new Dimension(maxW + margin * 2, maxH + margin * 2);
-        }
-
-        @Override
-        public Dimension minimumLayoutSize(Container parent) {
-            return new Dimension(0, 0);
-        }
-
-        @Override
-        public void layoutContainer(Container parent) {
-            Insets in = parent.getInsets();
-            int availW = parent.getWidth() - in.left - in.right - margin * 2;
-            int availH = parent.getHeight() - in.top - in.bottom - margin * 2;
-            int w = Math.max(0, Math.min(maxW, availW));
-            int h = Math.max(0, Math.min(maxH, availH));
-            if (onSize != null) onSize.accept(w, h);
-            int x = in.left + (parent.getWidth() - in.left - in.right - w) / 2;
-            int y = in.top + (parent.getHeight() - in.top - in.bottom - h) / 2;
-            for (Component c : parent.getComponents()) {
-                if (c.isVisible()) c.setBounds(x, y, w, h);
-            }
-        }
-    }
-
-    /**
-     * Khung dùng chung cho Đăng nhập / Đăng ký, hành xử như một trang web responsive:
-     * - Màn hình rộng: hai cột (minh họa | form).
-     * - Màn hình hẹp: ẩn cột minh họa, form chiếm toàn bộ và hiện logo gọn phía trên.
-     * - Màn hình thấp: ẩn hình minh họa lớn; nếu vẫn thiếu chỗ thì form cuộn dọc, không đè chữ.
-     */
-    private static final class InlineAuthShell {
-        private InlineAuthShell() {
-        }
-
-        private static final class FormHolder extends JPanel implements Scrollable {
-            FormHolder() {
-                super(new GridBagLayout());
-            }
-
-            @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
-            @Override public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 18; }
-            @Override public int getScrollableBlockIncrement(Rectangle r, int o, int d) { return 80; }
-            @Override public boolean getScrollableTracksViewportWidth() { return true; }
-
-            @Override
-            public boolean getScrollableTracksViewportHeight() {
-                return !(getParent() instanceof JViewport vp) || vp.getHeight() >= getPreferredSize().height;
-            }
-        }
-
-        public static JPanel build(JComponent art, JComponent heroToHide, JComponent formContent,
-                                   JComponent compactBrand, Color pageBg, Color cardBg, Color borderColor,
-                                   int maxW, int maxH) {
-            JPanel card = new JPanel(new BorderLayout());
-            card.setBackground(cardBg);
-            card.setBorder(BorderFactory.createLineBorder(borderColor));
-
-            FormHolder holder = new FormHolder();
-            holder.setBackground(cardBg);
-            GridBagConstraints gc = new GridBagConstraints();
-            gc.gridx = 0;
-            gc.gridy = 0;
-            gc.weightx = 1;
-            gc.weighty = 1;
-            gc.fill = GridBagConstraints.HORIZONTAL;
-            gc.anchor = GridBagConstraints.CENTER;
-            gc.insets = new Insets(20, 36, 20, 36);
-            holder.add(formContent, gc);
-
-            JScrollPane formScroll = new JScrollPane(holder,
-                    ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
-                    ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-            formScroll.setBorder(null);
-            formScroll.getViewport().setBackground(cardBg);
-            formScroll.getVerticalScrollBar().setUnitIncrement(18);
-
-            card.add(art, BorderLayout.WEST);
-            card.add(formScroll, BorderLayout.CENTER);
-
-            JPanel outer = new JPanel(null);
-            outer.setBackground(pageBg);
-            outer.setLayout(new InlineCenterFitLayout(maxW, maxH, 16, (w, h) -> {
-                boolean wide = w >= 720;
-                art.setVisible(wide);
-                compactBrand.setVisible(!wide);
-                heroToHide.setVisible(h >= 520);
-                art.setPreferredSize(new Dimension(w / 2, 10));
-            }));
-            outer.add(card);
-            return outer;
-        }
-    }
-
-    /**
-     * JLabel tự xuống dòng theo bề rộng thật của khung chứa.
-     * Chiều cao ưu tiên được tính lại theo bề rộng hiện tại nên chữ không bao giờ bị cắt hay đè lên thành phần khác.
-     */
-    private static class InlineWrapLabel extends JLabel {
-        private final int maxWidth;
-        private final int align;
-        private int knownWidth = -1;
-
-        public InlineWrapLabel(String text, int maxWidth) {
-            this(text, maxWidth, SwingConstants.LEFT);
-        }
-
-        public InlineWrapLabel(String text, int maxWidth, int alignment) {
-            super((String) null, alignment);
-            this.maxWidth = maxWidth;
-            this.align = alignment;
-            setText(text);
-        }
-
-        private String toHtml(String text) {
-            if (text == null) return null;
-            if (text.regionMatches(true, 0, "<html>", 0, 6)) return text;
-            String a = align == SwingConstants.CENTER ? "center" : align == SwingConstants.RIGHT ? "right" : "left";
-            return "<html><div style='text-align:" + a + "'>" + text + "</div></html>";
-        }
-
-        @Override
-        public void setText(String text) {
-            super.setText(toHtml(text));
-        }
-
-        private int availableWidth() {
-            Container p = getParent();
-            if (p == null || p.getWidth() <= 0) return maxWidth;
-            Insets pi = p.getInsets();
-            int w = p.getWidth() - pi.left - pi.right;
-            return Math.min(maxWidth, Math.max(40, w));
-        }
-
-        @Override
-        public Dimension getPreferredSize() {
-            View view = (View) getClientProperty(BasicHTML.propertyKey);
-            if (view == null) return super.getPreferredSize();
-            Insets in = getInsets();
-            int avail = Math.max(40, availableWidth() - in.left - in.right);
-            view.setSize(avail, 0);
-            int h = (int) Math.ceil(view.getPreferredSpan(View.Y_AXIS)) + in.top + in.bottom;
-            return new Dimension(avail + in.left + in.right, Math.max(h, getFontMetrics(getFont()).getHeight()));
-        }
-
-        @Override
-        public Dimension getMinimumSize() {
-            return new Dimension(0, getPreferredSize().height);
-        }
-
-        @Override
-        public Dimension getMaximumSize() {
-            Insets in = getInsets();
-            return new Dimension(maxWidth + in.left + in.right, getPreferredSize().height);
-        }
-
-        @Override
-        public void setBounds(int x, int y, int w, int h) {
-            boolean widthChanged = w != getWidth();
-            super.setBounds(x, y, w, h);
-            if (widthChanged && w != knownWidth) {
-                knownWidth = w;
-                SwingUtilities.invokeLater(this::revalidate);
-            }
-        }
-    }
 
 }

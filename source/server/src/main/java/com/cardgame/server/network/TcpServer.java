@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.Semaphore;
+import com.cardgame.server.util.TerminalLog;
 
 public final class TcpServer {
     private static final int MAX_CLIENTS = 200;
@@ -16,10 +17,13 @@ public final class TcpServer {
 
     public void start() throws IOException {
         try (ServerSocket server = new ServerSocket(port)) {
-            System.out.println("CARD MEMORY GAME server listening on " + port);
+            TerminalLog.log("NET", "Server listening on port=" + port);
             while (true) {
                 Socket socket = server.accept();
+                TerminalLog.log("NET", "Client connected: " + socket.getRemoteSocketAddress());
                 if (!connections.tryAcquire()) {
+                    TerminalLog.log("NET", "Connection limit reached; rejected "
+                            + socket.getRemoteSocketAddress());
                     socket.close();
                     continue;
                 }

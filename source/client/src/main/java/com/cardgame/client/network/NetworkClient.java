@@ -5,6 +5,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.cardgame.client.util.Json;
+import com.cardgame.client.util.TerminalLog;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -43,6 +44,7 @@ public final class NetworkClient {
         }
 
         connecting = true;
+        TerminalLog.log("NET", "Connecting to " + host + ":" + port);
 
         Thread connector = new Thread(() -> {
             Socket newSocket = new Socket();
@@ -72,6 +74,7 @@ public final class NetworkClient {
                     connecting = false;
                     errorReported = false;
                 }
+                TerminalLog.log("NET", "Connected to " + host + ":" + port);
 
                 Thread readerThread = new Thread(
                         () -> readMessages(reader, newSocket),
@@ -91,6 +94,8 @@ public final class NetworkClient {
                     connected = false;
                 }
 
+                TerminalLog.log("NET", "Connection failed to " + host + ":" + port
+                        + ": " + e.getMessage());
                 reportError(
                         "Không kết nối được Server tại "
                                 + host + ":" + port
@@ -109,8 +114,9 @@ public final class NetworkClient {
 
             while ((line = reader.readLine()) != null) {
                 ObjectNode message = (ObjectNode) Json.parse(line);
+                TerminalLog.log("RECV", "<- type=" + Json.str(message, "type"));
 
-                if ("SESSION_REPLACED".equals(Json.str(message, "type"))) {
+                if (ProtocolMessageType.SESSION_REPLACED.equals(Json.str(message, "type"))) {
                     connected = false;
                     messageHandler.accept(message);
                     return;
@@ -159,6 +165,7 @@ public final class NetworkClient {
             errorReported = true;
         }
 
+        TerminalLog.log("NET", "Connection lost to " + host + ":" + port + ": " + message);
         errorHandler.accept(message);
     }
 
@@ -196,6 +203,11 @@ public final class NetworkClient {
         }
 
         Json.send(writer, message);
+        TerminalLog.log("SEND", "-> type=" + type);
+    }
+
+    public boolean isConnecting() {
+        return connecting;
     }
 
     public boolean isConnected() {
@@ -208,6 +220,7 @@ public final class NetworkClient {
     }
 
     public synchronized void close() {
+        boolean wasConnected = connected;
         connected = false;
         connecting = false;
         writer = null;
@@ -221,5 +234,6 @@ public final class NetworkClient {
             }
         } catch (IOException ignored) {
         }
+        if (wasConnected) TerminalLog.log("NET", "Disconnected from " + host + ":" + port);
     }
 }

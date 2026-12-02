@@ -1,105 +1,82 @@
-# Kiến trúc hệ thống Memory Duel
+# Kiến trúc hệ thống Memory Lane
 
 ## 1. Tổng quan
 
-Memory Duel là game tìm các cặp thẻ giống nhau, được xây dựng theo mô hình Client–Server. Người chơi sử dụng ứng dụng Client để đăng nhập, tham gia phòng, chơi game và xem các thông tin cá nhân. Server tiếp nhận yêu cầu từ Client, xử lý logic game và lưu trữ dữ liệu cần thiết vào database.
+Memory Lane là ứng dụng game desktop theo mô hình Client–Server, viết bằng Java 17. Client dùng Swing và FlatLaf, trao đổi với Server qua TCP Socket bằng JSON theo từng dòng. Server xử lý các kết nối đồng thời, quản lý phòng và trận PvP, xác thực tài khoản, xử lý dữ liệu Solo và truy cập MySQL qua JDBC.
 
-Hệ thống được chia thành hai chương trình chính là Client và Server. Hai chương trình hoạt động độc lập và trao đổi dữ liệu thông qua kết nối TCP với giao thức JSON.
+Client và Server là hai Maven project độc lập trong thư mục `source/`; mỗi bên có `pom.xml`, mã nguồn và dependency riêng. SQL khởi tạo database và tài liệu dùng chung cũng nằm trong `source/`.
 
-## 2. Cấu trúc hệ thống
+```text
+source/
+├── client/      # Java Swing Client
+├── server/      # Java TCP Server
+├── database/    # schema.sql và insert.sql
+└── docs/        # Tài liệu giao thức và kiến trúc
+```
 
-Project được tổ chức thành các thành phần chính:
+Luồng tổng quát:
 
-- `client/`: Chương trình giao diện dành cho người chơi.
-- `server/`: Chương trình xử lý nghiệp vụ và điều phối game.
-- `database/`: Các file SQL phục vụ khởi tạo cấu trúc và dữ liệu database.
-- `docs/`: Tài liệu mô tả kiến trúc và giao thức trao đổi dữ liệu.
-- `run-client.bat`: Hỗ trợ khởi chạy Client.
-- `run-server.bat`: Hỗ trợ khởi chạy Server.
+```text
+Client (Swing/FlatLaf)
+    ⇄ TCP Socket: JSON theo dòng
+Server (Java, đa luồng)
+    ⇄ JDBC
+MySQL (card_memory_game)
+```
 
-Client và Server là hai project Maven riêng biệt, cùng sử dụng Java 17. Mỗi project có cấu hình build và các thư viện phụ thuộc riêng.
+## 2. Client
 
-## 3. Kiến trúc Client
+Client được khởi chạy tại `com.cardgame.client.MainClient`. Lớp này thiết lập FlatLaf và mở giao diện Swing. Các nhóm mã nguồn chính:
 
-Client được xây dựng bằng Java Swing, đảm nhiệm việc hiển thị giao diện và tiếp nhận thao tác của người chơi.
+- `view/`: cửa sổ, màn hình và dialog Swing như đăng nhập, lobby, phòng chờ, PvP, Solo, lịch sử và bảng xếp hạng.
+- `controller/`: điều phối đăng nhập, phòng, PvP, Solo, dữ liệu và kết nối; các response handler xử lý message theo nhóm xác thực, phòng, game và dữ liệu.
+- `model/`: trạng thái phiên và thông tin phòng phía Client.
+- `network/NetworkClient`: mở Socket, gửi JSON theo dòng, đọc phản hồi bất đồng bộ và báo trạng thái kết nối.
+- `view/ServerMessageHandler`: facade phân nhánh message Server gửi về tới các response handler trong `controller/`.
 
-Các thành phần chính gồm:
+`MainFrame` giữ khung giao diện và trạng thái dùng chung; các method điều phối cũ được giữ làm wrapper gọi controller tương ứng. Giao diện được cập nhật bằng Swing; việc xử lý Solo ở Client bao gồm tạo/trình bày bàn và xác định các cặp thẻ.
 
-- **View:** Xây dựng các màn hình và component giao diện như đăng nhập, đăng ký, lobby, phòng chơi, Solo, PvP, bộ sưu tập, lịch sử và bảng xếp hạng.
-- **Controller:** Tiếp nhận thao tác từ giao diện và điều phối các yêu cầu tương ứng.
-- **Network:** Quản lý kết nối TCP đến Server, gửi yêu cầu và nhận thông điệp phản hồi.
-- **Session:** Lưu trạng thái phiên người chơi, bao gồm thông tin tài khoản và phòng chơi.
-- **ServerMessageHandler:** Phân loại và xử lý các thông điệp nhận được từ Server, sau đó cập nhật giao diện tương ứng.
-- **UiTheme:** Quản lý màu sắc và các biểu tượng được sử dụng chung trong giao diện.
+## 3. Server
 
-Các cập nhật giao diện Swing và việc hiển thị hộp thoại được thực hiện trên Event Dispatch Thread (EDT).
+Server được khởi chạy tại `com.cardgame.server.MainServer`. Khi khởi động, Server nạp cấu hình, kiểm tra kết nối MySQL, tải dữ liệu thẻ và mở `TcpServer` trên cổng mặc định `5000`.
 
-## 4. Kiến trúc Server
+- `network/TcpServer`: nhận kết nối TCP và tạo một `ClientHandler` cho mỗi Client; giới hạn tối đa 200 kết nối đồng thời.
+- `network/ClientHandler`: đọc từng dòng JSON, gọi `MessageDispatcher` và gửi phản hồi về đúng Socket.
+- `network/MessageDispatcher`: định tuyến các lệnh tới `AuthService`, `RoomService`, `GameService`, `SoloService`, `HistoryService` và `CardService`.
+- `network/ProtocolMessageType`: tập trung tên các loại message dùng trong giao thức; Client và Server duy trì bản riêng vì là hai Maven project độc lập.
+- `service/`: chứa nghiệp vụ tài khoản, vòng đời phòng, PvP, Solo, dữ liệu và registry phòng. `RoomService` xử lý vòng đời và thao tác phòng; `PvPGameService` xử lý luật PvP, timer, timeout và settlement.
+- `model/Room`: lưu trạng thái miền của phòng/trận và giữ các method cũ làm wrapper tương thích. `GameService` tiếp nhận lệnh gameplay, còn logic PvP được thực thi trong `PvPGameService`.
+- `repository/`: truy vấn/cập nhật MySQL qua JDBC, gồm tài khoản, thẻ, kết quả trận và thành tích Solo. Repository lịch sử/xếp hạng trả DTO thuần; `HistoryService` và `SoloService` tạo JSON response cho Client.
+- `config/DatabaseConfig`: đọc cấu hình database và cổng Server. Các thiết lập DB có thể lấy từ biến môi trường hoặc `db.properties`.
 
-Server chịu trách nhiệm xử lý các yêu cầu từ Client, quản lý trạng thái người chơi và thực hiện logic của game.
+Các cập nhật trạng thái phòng/trận được phát cho Client liên quan qua các message TCP. Message lỗi được trả dưới dạng `ERROR`; khi cùng tài khoản đăng nhập trên kết nối mới, kết nối cũ nhận `SESSION_REPLACED`.
 
-Các thành phần chính gồm:
+## 4. Hai chế độ chơi
 
-- **MainServer:** Điểm khởi chạy Server và thiết lập các thành phần cần thiết để hệ thống hoạt động.
-- **Network:** Tiếp nhận kết nối TCP, quản lý phiên Client và chuyển thông điệp đến bộ xử lý tương ứng.
-- **Service:** Xử lý nghiệp vụ của game, bao gồm tài khoản, phòng chơi, PvP, Solo, thẻ và lịch sử.
-- **Repository:** Thực hiện các truy vấn database để lấy hoặc cập nhật dữ liệu.
-- **Model:** Biểu diễn các đối tượng trong hệ thống như người chơi, phòng, trận đấu, thẻ và kết quả game.
-- **Registry:** Lưu thông tin người chơi đang trực tuyến và các phòng hiện có trong bộ nhớ.
-- **DatabaseConfig:** Cung cấp kết nối JDBC để các Repository truy cập MySQL.
+### Solo
 
-Server là nơi kiểm tra và xử lý logic game. Client gửi yêu cầu và hiển thị kết quả nhận được, không tự quyết định các kết quả nghiệp vụ quan trọng của trận đấu.
+Client xử lý gameplay Solo, bao gồm thao tác lật thẻ và phát hiện ghép cặp; không gửi từng hành động Solo tới Server. Khi bắt đầu, Client gửi `SOLO_START`; khi hoàn tất một cấp độ, Client gửi `SOLO_LEVEL_COMPLETE`.
 
-## 5. Quản lý trận đấu
+Server kiểm tra đăng nhập, trạng thái lượt Solo, cấp độ theo thứ tự từ 1 đến 5 và ngưỡng thời gian tối thiểu dựa trên cấp độ. Thời gian do Server đo được dùng làm thành tích chính thức; giá trị `timeMs` Client gửi lên bị bỏ qua. Mã hiện tại không xác minh rằng người chơi thực sự ghép đúng từng cặp. Server ghi thành tích và trả `SOLO_LEVEL_OK`; ở cấp 4 và 5, Server cũng xử lý phần thưởng bằng `SOLO_REWARD_OK`.
 
-Hệ thống hỗ trợ hai chế độ chơi chính là Solo và PvP.
+### PvP
 
-### 5.1. Solo
+Người chơi tạo hoặc tham gia phòng trong lobby, sẵn sàng rồi tham gia trận 1v1. `RoomService` quản lý vòng đời phòng; `GameService` nhận lệnh gameplay và chuyển tiếp tới `PvPGameService`. Service này kiểm tra lượt, xử lý lật thẻ/kỹ năng, timeout, đồng bộ điểm và tính kết quả dựa trên trạng thái được lưu trong `Room`.
 
-Ở chế độ Solo, người chơi thực hiện các màn chơi theo tiến trình. Server kiểm tra dữ liệu và điều kiện hoàn thành, sau đó xử lý kết quả, phần thưởng và lưu thông tin cần thiết.
+Kết quả PvP được lưu cùng các cập nhật liên quan trong database thông qua Repository. Client hiển thị trạng thái và kết quả do Server gửi, không tự xác định kết quả trận PvP.
 
-`SoloService` đảm nhiệm phần nghiệp vụ Solo, bao gồm kiểm tra tiến trình, ghi nhận kết quả và cung cấp dữ liệu bảng xếp hạng.
+## 5. Giao thức và kết nối
 
-### 5.2. PvP
+Mỗi message là một JSON object UTF-8 trên một dòng, kết thúc bằng ký tự xuống dòng. Trường `type` chọn lệnh hoặc sự kiện; các trường còn lại mang dữ liệu đi kèm. Server đọc mỗi kết nối trong `ClientHandler` riêng và dispatch message tới service tương ứng.
 
-Ở chế độ PvP, người chơi tham gia phòng và thi đấu với người chơi khác.
+Client thử kết nối lại mỗi 3 giây khi mất kết nối, nhưng không tự đăng nhập lại hoặc khôi phục trạng thái phòng/trận. Địa chỉ có thể cấu hình qua `cardgame.host`/`cardgame.port` hoặc `CARDGAME_HOST`/`CARDGAME_PORT`. Script `source/client/run-client.bat` mặc định dùng `127.0.0.1:5000`; giá trị fallback khi khởi chạy trực tiếp Client không truyền cấu hình là `10.199.133.152:5000`.
 
-`RoomService` xử lý việc tạo phòng, tìm phòng và tham gia phòng. `Room` quản lý trạng thái phòng và đồng bộ các thao tác trong trận. Trạng thái bàn chơi và lượt hiện tại được lưu trong `Match`.
+Danh sách message, trường dữ liệu và quy tắc xử lý được ghi tại [PROTOCOL.md](./PROTOCOL.md).
 
-`GameService` tiếp nhận các lệnh PvP và điều phối quá trình xử lý trận đấu. Các thao tác thay đổi trạng thái trận phải được đồng bộ trên `Room` tương ứng để tránh xảy ra xung đột giữa các yêu cầu.
+## 6. Database và cấu hình chạy
 
-Sau khi trận đấu kết thúc, kết quả được xử lý và lưu vào database.
+MySQL lưu thông tin tài khoản, coin/điểm, danh mục thẻ, kết quả trận và thành tích Solo. Các thao tác database đi qua các Repository phía Server bằng JDBC. Script tạo schema và dữ liệu mẫu nằm tại `source/database/schema.sql` và `source/database/insert.sql`; database mặc định có tên `card_memory_game`.
 
-## 6. Database
+Server đọc `db.url`, `db.username`, `db.password` và `server.port` từ `source/server/src/main/resources/db.properties` khi file có sẵn. Các biến `CARDGAME_DB_URL`, `CARDGAME_DB_USER` và `CARDGAME_DB_PASSWORD` có thể ghi đè cấu hình kết nối database. File mẫu là `source/server/src/main/resources/db.properties.example`; cần đặt thông tin phù hợp với MySQL của môi trường và không chia sẻ file có mật khẩu thật.
 
-Hệ thống sử dụng MySQL để lưu trữ dữ liệu cần duy trì giữa các lần chạy.
-
-Các dữ liệu chính bao gồm:
-
-- Thông tin tài khoản người chơi.
-- Số dư coin và điểm xếp hạng.
-- Dữ liệu thẻ.
-- Kết quả trận đấu.
-- Lịch sử chơi và dữ liệu phục vụ bảng xếp hạng.
-
-Các thao tác truy cập database được thực hiện thông qua Repository. `DatabaseConfig` quản lý việc tạo kết nối JDBC, giúp các lớp nghiệp vụ không phải tự thiết lập kết nối database.
-
-Thông tin kết nối database được cấu hình riêng trong file `db.properties` trên máy chạy Server.
-
-## 7. Giao tiếp Client–Server
-
-Client và Server giao tiếp thông qua TCP. Dữ liệu được truyền dưới dạng JSON, mỗi thông điệp kết thúc bằng ký tự xuống dòng.
-
-Client gửi các yêu cầu như đăng nhập, tạo phòng, tham gia phòng hoặc thực hiện hành động trong game. Server tiếp nhận yêu cầu, kiểm tra và xử lý nghiệp vụ, sau đó gửi thông điệp phản hồi về Client.
-
-Chi tiết cấu trúc thông điệp, các loại yêu cầu và phản hồi được mô tả trong `docs/PROTOCOL.md`.
-
-## 8. Khởi chạy hệ thống
-
-Để chạy game, cần chuẩn bị môi trường Java 17, Maven và MySQL.
-
-Trước tiên, database cần được khởi tạo theo các file SQL trong thư mục `database/`. Server cần được cấu hình thông tin kết nối MySQL trong file `db.properties`.
-
-Sau khi cấu hình hoàn tất, khởi chạy Server trước. Khi Server hoạt động, người chơi có thể mở Client để kết nối và sử dụng các chức năng của game.
-
-Client và Server có thể được build và chạy độc lập thông qua cấu hình Maven tương ứng hoặc các file hỗ trợ khởi chạy trong project.
+Để chạy hệ thống, khởi tạo MySQL và các script SQL, cấu hình rồi khởi động Server trước, sau đó chạy Client. Cả hai module có thể chạy bằng các script `.bat` trong thư mục tương ứng hoặc bằng Maven. Server mặc định lắng nghe TCP port `5000`; giao thức này không phải HTTP/REST.

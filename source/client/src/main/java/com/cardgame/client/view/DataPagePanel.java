@@ -1,5 +1,6 @@
 package com.cardgame.client.view;
 
+import com.cardgame.client.network.ProtocolMessageType;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
@@ -65,11 +66,11 @@ final class DataPagePanel {
             owner.soloLeaderboardTab = owner.secondaryButton("BXH SOLO");
             owner.pvpLeaderboardTab = owner.secondaryButton("BXH 1V1");
             owner.soloLeaderboardTab.addActionListener(e -> {
-                owner.showingSoloLeaderboard = true; owner.updateLeaderboardTabs(); owner.send("SOLO_LEADERBOARD");
+                owner.showingSoloLeaderboard = true; owner.updateLeaderboardTabs(); owner.send(ProtocolMessageType.SOLO_LEADERBOARD);
             }
             );
             owner.pvpLeaderboardTab.addActionListener(e -> {
-                owner.showingSoloLeaderboard = false; owner.updateLeaderboardTabs(); owner.send("LEADERBOARD");
+                owner.showingSoloLeaderboard = false; owner.updateLeaderboardTabs(); owner.send(ProtocolMessageType.LEADERBOARD);
             }
             );
             rankTabs.add(owner.soloLeaderboardTab);

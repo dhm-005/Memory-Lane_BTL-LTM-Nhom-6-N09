@@ -1,17 +1,18 @@
 package com.cardgame.server.repository;
 
 
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
 import com.cardgame.server.config.DatabaseConfig;
-import com.cardgame.server.util.Json;
+import com.cardgame.server.model.LeaderboardEntry;
+import com.cardgame.server.model.MatchHistoryEntry;
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 public final class GameRepository {
     private GameRepository() {
     }
-    public static ArrayNode findHistory(int userId) throws SQLException {
-        ArrayNode items = Json.MAPPER.createArrayNode();
+    public static List<MatchHistoryEntry> findHistory(int userId) throws SQLException {
+        List<MatchHistoryEntry> items = new ArrayList<>();
         String sql = "SELECT g.room_id,u1.username,u2.username,g.player1_score,g.player2_score,g.status," +
         "g.player1_coin_change,g.player2_coin_change,g.ended_at,g.player1_id " +
         "FROM game_results g JOIN users u1 ON u1.id=g.player1_id " +
@@ -23,30 +24,25 @@ public final class GameRepository {
             statement.setInt(2, userId);
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
-                    String player1 = result.getString(2);
                     int player1Id = result.getInt(10);
                     int score1 = result.getInt(4);
                     int score2 = result.getInt(5);
-                    String status = result.getString(6);
                     boolean isPlayer1 = userId == player1Id;
-                    ObjectNode item = Json.MAPPER.createObjectNode();
-                    item.put("room", result.getString(1));
-                    item.put("opponent", isPlayer1 ? result.getString(3) : player1);
-                    item.put("score", isPlayer1 ? score1 + " - " + score2 : score2 + " - " + score1);
-                    String outcome = status.equals("CANCELLED") ? "Đã hủy" :
-                    score1 == score2 ? "Hòa" :
-                    (isPlayer1 ? score1 > score2 : score2 > score1) ? "Thắng" : "Thua";
-                    item.put("result", outcome);
-                    item.put("coinChange", isPlayer1 ? result.getInt(7) : result.getInt(8));
-                    item.put("ended", result.getString(9));
-                    items.add(item);
+                    items.add(new MatchHistoryEntry(
+                            result.getString(1),
+                            isPlayer1 ? result.getString(3) : result.getString(2),
+                            isPlayer1 ? score1 : score2,
+                            isPlayer1 ? score2 : score1,
+                            result.getString(6),
+                            isPlayer1 ? result.getInt(7) : result.getInt(8),
+                            result.getString(9)));
                 }
             }
         }
         return items;
     }
-    public static ArrayNode findLeaderboard() throws SQLException {
-        ArrayNode items = Json.MAPPER.createArrayNode();
+    public static List<LeaderboardEntry> findLeaderboard() throws SQLException {
+        List<LeaderboardEntry> items = new ArrayList<>();
         String sql = "SELECT u.username,u.ranking_points," +
         "COUNT(CASE WHEN g.status='COMPLETED' AND g.winner_id=u.id THEN 1 END) wins," +
         "COUNT(CASE WHEN g.status='COMPLETED' THEN 1 END) games " +
@@ -58,13 +54,11 @@ public final class GameRepository {
         PreparedStatement statement = connection.prepareStatement(sql);
         ResultSet result = statement.executeQuery()) {
             while (result.next()) {
-                ObjectNode item = Json.MAPPER.createObjectNode();
-                item.put("username", result.getString(1));
-                item.put("points", result.getInt(2));
-                item.put("wins", result.getInt(3));
-                int games = result.getInt(4);
-                item.put("winRate", games == 0 ? 0 : result.getInt(3) * 100.0 / games);
-                items.add(item);
+                items.add(new LeaderboardEntry(
+                        result.getString(1),
+                        result.getInt(2),
+                        result.getInt(3),
+                        result.getInt(4)));
             }
         }
         return items;

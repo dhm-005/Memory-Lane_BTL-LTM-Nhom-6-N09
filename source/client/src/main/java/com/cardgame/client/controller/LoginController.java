@@ -1,5 +1,6 @@
 package com.cardgame.client.controller;
 
+import com.cardgame.client.network.ProtocolMessageType;
 import com.cardgame.client.view.MainFrame;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -24,7 +25,7 @@ public final class LoginController {
         }
         validationMessage.setText(" ");
         button.setEnabled(false);
-        mainFrame.send("LOGIN", "username", username.trim(), "password", password);
+        mainFrame.send(ProtocolMessageType.LOGIN, "username", username.trim(), "password", password);
     }
 
     public void register(String username, String password, String confirmation,
@@ -43,6 +44,6 @@ public final class LoginController {
         }
         validationMessage.setText(" ");
         button.setEnabled(false);
-        mainFrame.send("REGISTER", "username", username.trim(), "password", password);
+        mainFrame.send(ProtocolMessageType.REGISTER, "username", username.trim(), "password", password);
     }
 }

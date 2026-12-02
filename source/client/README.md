@@ -1,74 +1,64 @@
-# MODULE CLIENT
+# Memory Lane Client
 
-> 📘 *Sinh viên mô tả phần **client** tại đây. Điền đầy đủ theo framework và bài toán của nhóm.*
+Client là ứng dụng desktop Java dùng để đăng nhập, tham gia phòng PvP, chơi Solo và xem dữ liệu người chơi. Giao diện được xây dựng bằng Swing với FlatLaf; Client kết nối tới Server bằng TCP Socket và trao đổi JSON theo từng dòng. Client không kết nối trực tiếp tới MySQL.
 
----
+## Công nghệ
 
-## 🎯 MỤC TIÊU
+- Java 17
+- Apache Maven
+- Java Swing và FlatLaf
+- TCP Socket, JSON (Jackson)
 
-Client chịu trách nhiệm:
-- Gửi yêu cầu đến server
-- Hiển thị kết quả cho người dùng
-- Cung cấp giao diện tương tác
+## Yêu cầu
 
----
+- JDK 17 trở lên
+- Apache Maven nếu chạy từ mã nguồn
+- Server đang chạy và có thể truy cập qua TCP
 
-## ⚙️ CÔNG NGHỆ SỬ DỤNG
+## Chạy Client
 
-| Thành phần | Công nghệ |
-|------------|-----------|
-| Ngôn ngữ | Node.js / Python / Java / ... |
-| Thư viện chính | Axios / Requests / ... |
-| Giao thức | HTTP / WebSocket / ... |
+Từ thư mục `source/client`, dùng script trên Windows:
 
----
+```bat
+run-client.bat
+```
 
-## 🚀 HƯỚNG DẪN CHẠY
+Script mặc định kết nối tới `127.0.0.1:5000`; nếu JAR chưa được đóng gói, script chạy ứng dụng bằng Maven. Có thể đặt địa chỉ Server qua biến môi trường trước khi chạy:
 
-### Cài đặt
+```bat
+set CARDGAME_HOST=192.168.1.10
+set CARDGAME_PORT=5000
+run-client.bat
+```
+
+Hoặc chạy JAR đã đóng gói:
+
+```bat
+java -Dcardgame.host=192.168.1.10 -Dcardgame.port=5000 -jar target/cardgame-client-1.0.0.jar
+```
+
+Để đóng gói JAR từ thư mục `source/client`:
+
 ```bash
-# Ví dụ với Node.js
-npm install
-
-# Hoặc với Python
-pip install -r requirements.txt
+mvn package
 ```
 
-### Chạy chương trình
-```bash
-# Ví dụ
-node main.js
-# hoặc
-python client.py
+Khi khởi chạy trực tiếp `MainClient` mà không truyền cấu hình, giá trị fallback hiện tại trong ứng dụng là `10.199.133.152:5000`. Nên chỉ định `cardgame.host`/`cardgame.port` hoặc dùng `run-client.bat` để kết nối đúng Server.
+
+## Cấu trúc mã nguồn
+
+```text
+src/main/java/com/cardgame/client/
+├── MainClient.java       # Điểm khởi chạy, thiết lập FlatLaf
+├── controller/          # Điều phối một số thao tác giao diện
+├── model/               # Trạng thái phiên và thông tin phòng
+├── network/             # TCP Socket, đọc/gửi JSON
+├── util/                # Tiện ích JSON
+└── view/                 # Cửa sổ, màn hình, dialog và component Swing
 ```
 
-### Cấu hình (nếu cần)
-- Server URL: `http://localhost:8080`
-- Có thể thay đổi trong file `config.js` hoặc `.env`
+`MainFrame` điều phối cửa sổ và một số luồng chức năng; `ServerMessageHandler` xử lý các message Server gửi về và cập nhật giao diện. Mã nguồn hiện tại cũng thực hiện luật ghép cặp của chế độ Solo ở Client; Server kiểm tra tiến trình và thời gian tối thiểu khi Client báo hoàn thành cấp độ, nhưng không xác minh từng lượt lật/ghép cặp.
 
----
+## Giao thức
 
-## 📦 CẤU TRÚC
-```
-client/
-├── README.md
-├── main.js (hoặc client.py)
-├── config.js
-└── lib/
-    └── helper.js
-```
-
----
-
-## 💡 SỬ DỤNG
-```bash
-# Ví dụ gửi request
-node main.js --input "data"
-```
-
----
-
-## 📝 GHI CHÚ
-
-- Đảm bảo server đã chạy trước khi khởi động client
-- Mặc định kết nối đến `localhost:8080`
+Các message được gửi dưới dạng một JSON object trên mỗi dòng TCP. Danh sách message và trường dữ liệu được mô tả trong [`../docs/PROTOCOL.md`](../docs/PROTOCOL.md).

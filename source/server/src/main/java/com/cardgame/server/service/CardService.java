@@ -1,6 +1,7 @@
 package com.cardgame.server.service;
 
 
+import com.cardgame.server.network.ProtocolMessageType;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.cardgame.server.repository.CardRepository;
@@ -78,7 +79,7 @@ public final class CardService {
         return result;
     }
     public static void collection(ClientHandler client) {
-        ObjectNode response = Json.object("CARD_COLLECTION");
+        ObjectNode response = Json.object(ProtocolMessageType.CARD_COLLECTION);
         response.set("cards", catalogue());
         client.send(response);
     }

@@ -1,5 +1,7 @@
 package com.cardgame.client.view;
 
+import com.cardgame.client.network.ProtocolMessageType;
+import com.cardgame.client.view.components.WrapLayout;
 import com.cardgame.client.view.components.CardTile;
 import com.cardgame.client.view.components.RoundedPanel;
 import com.cardgame.client.view.components.VectorIcon;
@@ -28,14 +30,17 @@ public final class LobbyPanel {
 
         // WrapLayout: các nút tự xuống hàng khi cửa sổ hẹp, không đè lên nhau
         JPanel actions = new JPanel(
-                new InlineWrapLayout(FlowLayout.RIGHT, 8, 4)
+                new WrapLayout(FlowLayout.RIGHT, 8, 4)
         );
         actions.setOpaque(false);
         actions.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        owner.coinLabel = new JLabel("Xu: " + owner.session.coins);
+        owner.coinLabel = new JLabel();
         owner.coinLabel.setForeground(PURPLE_DARK);
         owner.coinLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        owner.pointsLabel = new JLabel();
+        owner.pointsLabel.setForeground(PURPLE_DARK);
+        owner.pointsLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
         JButton history = owner.iconButton("Lịch sử", "history");
         JButton rank = owner.iconButton("Bảng xếp hạng", "trophy");
@@ -45,6 +50,7 @@ public final class LobbyPanel {
         JButton solo = owner.primaryButton("CHƠI 1 NGƯỜI");
 
         actions.add(owner.coinLabel);
+        actions.add(owner.pointsLabel);
         actions.add(history);
         actions.add(rank);
         actions.add(collection);
@@ -69,7 +75,8 @@ public final class LobbyPanel {
         JPanel welcomeText = owner.vertical();
         welcomeText.add(owner.eyebrow("KHU VỰC NGƯỜI CHƠI"));
         welcomeText.add(Box.createVerticalStrut(8));
-        welcomeText.add(owner.title("Xin chào, game thủ!", 25));
+        owner.welcomeLabel = owner.title("", 25);
+        welcomeText.add(owner.welcomeLabel);
         welcomeText.add(Box.createVerticalStrut(5));
         welcomeText.add(owner.wrappedLabel(
         "Tạo phòng mới hoặc tham gia một phòng "
@@ -181,106 +188,44 @@ public final class LobbyPanel {
         middle.add(soloBar, BorderLayout.SOUTH);
         p.add(middle, BorderLayout.CENTER);
         // EVENTS
-        createBtn.addActionListener(e -> owner.send("CREATE_ROOM"));
-        refresh.addActionListener(e -> owner.send("LIST_ROOMS"));
+        createBtn.addActionListener(e -> owner.createRoom());
+        refresh.addActionListener(e -> owner.requestRooms());
         joinBtn.addActionListener(e -> {
             int row = owner.roomList.getSelectedIndex();
             String id = row >= 0 && row < owner.availableRooms.size() ? owner.availableRooms.get(row).roomId() : null;
             if (id == null) id = JOptionPane.showInputDialog(owner.frame,"Nhập mã phòng:","Vào phòng",JOptionPane.QUESTION_MESSAGE);
-            if (id != null && id.trim().matches("\\d{4}")) owner.send("JOIN_ROOM","roomId",id.trim());
+            if (id != null && id.trim().matches("\\d{4}")) owner.joinRoom(id.trim());
             else if (id != null) owner.popup("Mã phòng gồm 4 chữ số.");
         }
         );
         solo.addActionListener(e -> owner.startSoloCampaign());
-        history.addActionListener(e -> owner.send("HISTORY"));
+        history.addActionListener(e -> owner.send(ProtocolMessageType.HISTORY));
         rank.addActionListener(e -> {
-            owner.showingSoloLeaderboard = false; owner.updateLeaderboardTabs(); owner.send("LEADERBOARD");
+            owner.showingSoloLeaderboard = false; owner.updateLeaderboardTabs(); owner.send(ProtocolMessageType.LEADERBOARD);
         }
         );
-        collection.addActionListener(e -> owner.send("CARD_COLLECTION"));
+        collection.addActionListener(e -> owner.send(ProtocolMessageType.CARD_COLLECTION));
         changePassword.addActionListener(e -> owner.showChangePasswordDialog());
         logout.addActionListener(e -> {
-            owner.send("LOGOUT");
             LoginPanel.clearFields();
             RegisterPanel.clearFields();
-            owner.session.loggedIn = false;
-            owner.session.username = "";
+            owner.session.clear();
+            updateSession(owner);
+            owner.send(ProtocolMessageType.LOGOUT);
             owner.showPage("login");
         }
         );
         return p;
     }
 
-
-    // Helpers embedded to preserve the original file count.
-    /** FlowLayout tự xuống hàng khi hết chỗ và báo đúng chiều cao cho khung chứa. */
-    private static class InlineWrapLayout extends FlowLayout {
-        public InlineWrapLayout(int align, int hgap, int vgap) {
-            super(align, hgap, vgap);
-        }
-
-        @Override
-        public Dimension preferredLayoutSize(Container target) {
-            return layoutSize(target, true);
-        }
-
-        @Override
-        public Dimension minimumLayoutSize(Container target) {
-            // Bề rộng tối thiểu chỉ là thành phần rộng nhất (không ép cả hàng nằm ngang),
-            // chiều cao tối thiểu tính theo số hàng sau khi xuống dòng.
-            Dimension min = layoutSize(target, false);
-            int widest = 0;
-            for (int i = 0; i < target.getComponentCount(); i++) {
-                Component m = target.getComponent(i);
-                if (m.isVisible()) widest = Math.max(widest, m.getMinimumSize().width);
-            }
-            Insets in = target.getInsets();
-            min.width = widest + in.left + in.right + getHgap() * 2;
-            return min;
-        }
-
-        private Dimension layoutSize(Container target, boolean preferred) {
-            synchronized (target.getTreeLock()) {
-                Container c = target;
-                while (c.getSize().width == 0 && c.getParent() != null) c = c.getParent();
-                int targetWidth = c.getSize().width;
-                if (targetWidth == 0) targetWidth = Integer.MAX_VALUE;
-
-                int hgap = getHgap(), vgap = getVgap();
-                Insets insets = target.getInsets();
-                int horizontal = insets.left + insets.right + hgap * 2;
-                int maxWidth = targetWidth - horizontal;
-
-                Dimension dim = new Dimension(0, 0);
-                int rowWidth = 0, rowHeight = 0;
-                for (int i = 0; i < target.getComponentCount(); i++) {
-                    Component m = target.getComponent(i);
-                    if (!m.isVisible()) continue;
-                    Dimension d = preferred ? m.getPreferredSize() : m.getMinimumSize();
-                    if (rowWidth + d.width > maxWidth && rowWidth > 0) {
-                        addRow(dim, rowWidth, rowHeight);
-                        rowWidth = 0;
-                        rowHeight = 0;
-                    }
-                    if (rowWidth != 0) rowWidth += hgap;
-                    rowWidth += d.width;
-                    rowHeight = Math.max(rowHeight, d.height);
-                }
-                addRow(dim, rowWidth, rowHeight);
-                dim.width += horizontal;
-                dim.height += insets.top + insets.bottom + vgap * 2;
-                if (SwingUtilities.getAncestorOfClass(JScrollPane.class, target) != null && target.isValid()) {
-                    dim.width -= hgap + 1;
-                }
-                return dim;
-            }
-        }
-
-        private void addRow(Dimension dim, int rowWidth, int rowHeight) {
-            dim.width = Math.max(dim.width, rowWidth);
-            if (dim.height > 0) dim.height += getVgap();
-            dim.height += rowHeight;
-        }
+    public static void updateSession(MainFrame owner) {
+        String displayName = owner.session.displayName.isBlank()
+                ? owner.session.username : owner.session.displayName;
+        owner.welcomeLabel.setText(displayName.isBlank()
+                ? "Xin chào, game thủ!" : "Xin chào, " + displayName + "!");
+        owner.coinLabel.setText("Xu: " + owner.session.coins);
+        owner.pointsLabel.setText("Điểm: " + owner.session.rankingPoints);
     }
+
 
 }

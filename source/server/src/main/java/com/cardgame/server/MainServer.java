@@ -1,6 +1,7 @@
 package com.cardgame.server;
 
 
+import com.cardgame.server.network.ProtocolMessageType;
 import tools.jackson.databind.node.ObjectNode;
 import com.cardgame.server.config.DatabaseConfig;
 import com.cardgame.server.service.CardService;
@@ -25,7 +26,7 @@ public class MainServer {
 
 
     public static ObjectNode error(String message) {
-        ObjectNode o=Json.object("ERROR");
+        ObjectNode o=Json.object(ProtocolMessageType.ERROR);
         o.put("message",message);
         return o;
     }

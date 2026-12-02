@@ -1,12 +1,17 @@
 package com.cardgame.server.service;
 
 
+import com.cardgame.server.network.ProtocolMessageType;
 import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ArrayNode;
 import com.cardgame.server.network.ClientHandler;
+import com.cardgame.server.model.SoloRecordEntry;
 import com.cardgame.server.repository.SoloRecordRepository;
 import com.cardgame.server.repository.UserRepository;
 import com.cardgame.server.util.Json;
+import com.cardgame.server.util.TerminalLog;
 import static com.cardgame.server.MainServer.error;
+import java.util.List;
 
 /** Handles Solo progression, server-side timing, personal records and rewards. */
 public final class SoloService {
@@ -29,9 +34,10 @@ public final class SoloService {
     public static void soloBest(ClientHandler client) {
         if (client.userId <= 0) { client.send(error("Vui lòng đăng nhập trước.")); return; }
         try {
-            ObjectNode response = Json.object("SOLO_BEST");
-            ObjectNode best = SoloRecordRepository.findBest(client.userId);
-            response.setAll(best);
+            ObjectNode response = Json.object(ProtocolMessageType.SOLO_BEST);
+            SoloRecordEntry best = SoloRecordRepository.findBest(client.userId);
+            response.put("level", best.bestLevel());
+            response.put("timeMs", best.bestTimeMillis() == null ? -1 : best.bestTimeMillis());
             client.send(response);
         } catch (Exception e) {
             client.send(error("Không tải được thành tích chơi đơn: " + e.getMessage()));
@@ -66,7 +72,7 @@ public final class SoloService {
             try {
                 UserRepository.adjustCoins(client.userId, 20);
                 currentCoins = UserRepository.findCoins(client.userId);
-                ObjectNode reward = Json.object("SOLO_REWARD_OK");
+                ObjectNode reward = Json.object(ProtocolMessageType.SOLO_REWARD_OK);
                 reward.put("coins", currentCoins);
                 reward.put("amount", 20);
                 reward.put("level", level);
@@ -77,7 +83,10 @@ public final class SoloService {
             }
         }
         client.soloProgressLevel = level;
-        ObjectNode accepted = Json.object("SOLO_LEVEL_OK");
+        TerminalLog.log("GAME", "Solo level completed username=" + client.username
+                + " level=" + level + " timeMs=" + serverTimeMs
+                + " coins=" + currentCoins);
+        ObjectNode accepted = Json.object(ProtocolMessageType.SOLO_LEVEL_OK);
         accepted.put("level", level);
         accepted.put("timeMs", serverTimeMs);
         accepted.put("coins", currentCoins);
@@ -102,11 +111,28 @@ public final class SoloService {
     public static void soloLeaderboard(ClientHandler client) {
         if (client.userId <= 0) { client.send(error("Vui lòng đăng nhập trước.")); return; }
         try {
-            ObjectNode response = Json.object("SOLO_LEADERBOARD");
-            response.set("items", SoloRecordRepository.findLeaderboard());
+            ObjectNode response = Json.object(ProtocolMessageType.SOLO_LEADERBOARD);
+            ArrayNode items = Json.MAPPER.createArrayNode();
+            List<SoloRecordEntry> entries = SoloRecordRepository.findLeaderboard();
+            for (SoloRecordEntry entry : entries) {
+                ObjectNode item = Json.MAPPER.createObjectNode();
+                item.put("username", entry.username());
+                item.put("bestLevel", "Level " + entry.bestLevel() + " / 5");
+                item.put("achievement", entry.bestLevel() >= 5
+                        ? "Hoàn thành 5 Level" : "Đạt Level " + entry.bestLevel());
+                item.put("bestTime", entry.bestTimeMillis() == null
+                        ? "—" : formatTime(entry.bestTimeMillis()));
+                items.add(item);
+            }
+            response.set("items", items);
             client.send(response);
         } catch (Exception e) {
             client.send(error("Không tải được BXH Solo: " + e.getMessage()));
         }
+    }
+
+    private static String formatTime(long millis) {
+        long seconds = millis / 1000;
+        return String.format("%02d:%02d", seconds / 60, seconds % 60);
     }
 }

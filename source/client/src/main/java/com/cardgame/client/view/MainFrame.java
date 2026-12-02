@@ -1,15 +1,22 @@
 package com.cardgame.client.view;
 
 
+import com.cardgame.client.network.ProtocolMessageType;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import static com.cardgame.client.view.UiTheme.*;
+import com.cardgame.client.controller.ClientConnectionController;
+import com.cardgame.client.controller.DataPageController;
+import com.cardgame.client.controller.PvpGameController;
+import com.cardgame.client.controller.RoomController;
+import com.cardgame.client.controller.SoloGameController;
 import com.cardgame.client.model.Session;
 import com.cardgame.client.network.NetworkClient;
 import com.cardgame.client.model.RoomInfo;
 import com.cardgame.client.view.components.CardTile;
 import com.cardgame.client.view.components.RoundedPanel;
+import com.cardgame.client.view.components.WrappedLabel;
 import com.cardgame.client.view.components.VectorIcon;
 import com.cardgame.client.view.components.IconPainter;
 import com.cardgame.client.view.dialogs.ChangePasswordDialog;
@@ -39,71 +46,77 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Arrays;
 import java.util.Locale;
-import javax.swing.plaf.basic.BasicHTML;
-import javax.swing.text.View;
 public class MainFrame {
     // Shared palette and symbol names are defined in UiTheme.
-    static final int PVP_BOARD_SIZE = 36;
+    public static final int PVP_BOARD_SIZE = 36;
     // =====================================================
     // VARIABLES
     // =====================================================
-    JFrame frame;
+    public JFrame frame;
     CardLayout layout;
     JPanel root;
-    NetworkClient networkClient;
-    JButton loginButton;
-    JButton registerButton;
-    final Session session = new Session();
-    boolean myTurn = false;
-    final JButton[] cardButtons = new JButton[PVP_BOARD_SIZE];
-    final boolean[] revealed = new boolean[PVP_BOARD_SIZE];
-    final boolean[] matched = new boolean[PVP_BOARD_SIZE];
-    final boolean[] locked = new boolean[PVP_BOARD_SIZE];
-    final boolean[] privatePeek = new boolean[PVP_BOARD_SIZE];
-    final java.util.Set<String> availableCardCodes = new java.util.LinkedHashSet<>();
-    final java.util.Set<String> usedCardCodes = new java.util.HashSet<>();
-    String cardPromptPhase = "";
-    String pendingCardUseCode = "";
-    boolean selectingCardTarget = false;
-    JPanel ownedCardPanel;
-    JButton skipCardButton;
-    final java.util.List<String> ownedCardCodes = new java.util.ArrayList<>();
-    final Map<String,String> privateCardNames = new HashMap<>();
-    final Map<String,String> privateCardDescriptions = new HashMap<>();
-    JLabel gameStatus;
-    JLabel turnTimerLabel;
-    javax.swing.Timer pvpTurnClock;
-    long pvpTurnDeadline;
-    JLabel playerNamesLabel;
-    JLabel scoreLabel;
-    JLabel roomLabel;
-    JLabel coinLabel;
-    JLabel waitingPlayersLabel;
-    JButton readyButton;
-    JTable collectionTable;
-    JTextPane matchLogArea;
+    public NetworkClient networkClient;
+    public JButton loginButton;
+    public JButton registerButton;
+    public final Session session = new Session();
+    public boolean myTurn = false;
+    public final JButton[] cardButtons = new JButton[PVP_BOARD_SIZE];
+    public final boolean[] revealed = new boolean[PVP_BOARD_SIZE];
+    public final boolean[] matched = new boolean[PVP_BOARD_SIZE];
+    public final boolean[] locked = new boolean[PVP_BOARD_SIZE];
+    public final boolean[] privatePeek = new boolean[PVP_BOARD_SIZE];
+    public final java.util.Set<String> availableCardCodes = new java.util.LinkedHashSet<>();
+    public final java.util.Set<String> usedCardCodes = new java.util.HashSet<>();
+    public String cardPromptPhase = "";
+    public String pendingCardUseCode = "";
+    public boolean selectingCardTarget = false;
+    public JPanel ownedCardPanel;
+    public JButton skipCardButton;
+    public final java.util.List<String> ownedCardCodes = new java.util.ArrayList<>();
+    public final Map<String,String> privateCardNames = new HashMap<>();
+    public final Map<String,String> privateCardDescriptions = new HashMap<>();
+    public JLabel gameStatus;
+    public JLabel turnTimerLabel;
+    public javax.swing.Timer pvpTurnClock;
+    public long pvpTurnDeadline;
+    public JLabel playerNamesLabel;
+    public JLabel scoreLabel;
+    public JLabel roomLabel;
+    public JLabel coinLabel;
+    public JLabel pointsLabel;
+    public JLabel welcomeLabel;
+    public JLabel waitingPlayersLabel;
+    public JButton readyButton;
+    public JTable collectionTable;
+    public JTextPane matchLogArea;
     // Solo campaign: one continuous timer across all five levels.
-    JPanel soloBoard;
-    JLabel soloLevelLabel, soloTimerLabel, soloPairsLabel, soloStatusLabel, soloRecordLabel;
-    final JButton[] soloTiles = new JButton[64];
-    int[] soloDeck = new int[64];
-    boolean[] soloMatched = new boolean[64];
-    boolean[] soloEverFlipped = new boolean[64];
-    int soloLevel = 1, soloPairsFound = 0, soloPairCount = 2;
-    int soloFirst = -1, soloSecond = -1;
-    long soloStartedAt = 0L;
-    javax.swing.Timer soloClock, soloResolveTimer;
-    javax.swing.Timer reconnectTimer;
-    boolean soloBusy = false, soloFinished = false, soloAwaitingServer = false;
-    long soloPendingElapsed = 0L;
-    DefaultListModel<String> roomModel =
+    public JPanel soloBoard;
+    public JLabel soloLevelLabel, soloTimerLabel, soloPairsLabel, soloStatusLabel, soloRecordLabel;
+    public final JButton[] soloTiles = new JButton[64];
+    public int[] soloDeck = new int[64];
+    public boolean[] soloMatched = new boolean[64];
+    public boolean[] soloEverFlipped = new boolean[64];
+    public int soloLevel = 1, soloPairsFound = 0, soloPairCount = 2;
+    public int soloFirst = -1, soloSecond = -1;
+    public long soloStartedAt = 0L;
+    public javax.swing.Timer soloClock, soloResolveTimer;
+    public javax.swing.Timer reconnectTimer;
+    public boolean soloBusy = false, soloFinished = false, soloAwaitingServer = false;
+    public long soloPendingElapsed = 0L;
+    public DefaultListModel<String> roomModel =
     new DefaultListModel<>();
-    JList<String> roomList;
-    final java.util.List<RoomInfo> availableRooms = new java.util.ArrayList<>();
-    JTable historyTable;
-    JTable leaderboardTable;
-    JButton soloLeaderboardTab, pvpLeaderboardTab;
-    boolean showingSoloLeaderboard = false;
+    public JList<String> roomList;
+    public final java.util.List<RoomInfo> availableRooms = new java.util.ArrayList<>();
+    public JTable historyTable;
+    public JTable leaderboardTable;
+    public JButton soloLeaderboardTab, pvpLeaderboardTab;
+    public boolean showingSoloLeaderboard = false;
+    private final RoomController roomController = new RoomController(this);
+    private final PvpGameController pvpGameController = new PvpGameController(this);
+    private final SoloGameController soloGameController = new SoloGameController(this);
+    private final DataPageController dataPageController = new DataPageController(this);
+    private final ClientConnectionController clientConnectionController =
+            new ClientConnectionController(this);
     // =====================================================
     // MAIN
     // =====================================================
@@ -190,7 +203,7 @@ public class MainFrame {
     }
     /** Nhãn tự xuống dòng theo bề rộng khung chứa (width là bề rộng tối đa). */
     JLabel wrappedLabel(String text, int width) {
-        JLabel l = new InlineWrapLabel(text, width);
+        JLabel l = new WrappedLabel(text, width);
         l.setForeground(MUTED);
         l.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         l.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -198,7 +211,7 @@ public class MainFrame {
     }
     /** Dòng thông báo lỗi màu đỏ hiển thị ngay trên form. */
     JLabel errorLabel() {
-        JLabel l = new InlineWrapLabel(" ", 1000);
+        JLabel l = new WrappedLabel(" ", 1000);
         l.setForeground(DANGER);
         l.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         l.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -300,8 +313,14 @@ public class MainFrame {
         return b;
     }
     public String currentPage = "login";
-    void showPage(String name) {
+    public void showPage(String name) {
+        String previousPage = currentPage;
         currentPage = name;
+        if (!previousPage.equals(name)) {
+            com.cardgame.client.util.TerminalLog.log("UI/STATE",
+                    "Page " + previousPage + " -> " + name);
+        }
+        if ("lobby".equals(name)) LobbyPanel.updateSession(this);
         layout.show(root, name);
         if ("login".equals(name)) LoginPanel.focus();
         else if ("register".equals(name)) RegisterPanel.focus();
@@ -311,7 +330,7 @@ public class MainFrame {
     // =====================================================
     void showChangePasswordDialog() {
         ChangePasswordDialog.show(frame,
-        (oldPassword, newPassword) -> send("CHANGE_PASSWORD", "oldPassword", oldPassword, "newPassword", newPassword),
+        (oldPassword, newPassword) -> send(ProtocolMessageType.CHANGE_PASSWORD, "oldPassword", oldPassword, "newPassword", newPassword),
         this::popup);
     }
     void styleField(JTextField field, String placeholder) {
@@ -339,197 +358,42 @@ public class MainFrame {
     // =====================================================
     // SOLO CAMPAIGN
     // =====================================================
-    void startSoloCampaign() {
-        soloLevel = 1;
-        soloPairsFound = 0;
-        soloStartedAt = System.currentTimeMillis();
-        soloFinished = false;
-        soloAwaitingServer = false;
-        stopSoloTimers();
-        soloClock = new javax.swing.Timer(250, e -> updateSoloClock());
-        soloClock.start();
-        send("SOLO_START");
-        send("SOLO_BEST");
-        showPage("solo");
-        setupSoloLevel();
+    public void startSoloCampaign() { soloGameController.startSoloCampaign(); }
+    public void requestRooms() { roomController.requestRooms(); }
+    public void createRoom() { roomController.createRoom(); }
+    public void joinRoom(String roomId) { roomController.joinRoom(roomId); }
+    public void setRoomReady(boolean ready) { roomController.setReady(ready); }
+    public void leaveRoom() { roomController.leaveRoom(); }
+    public int pairsForLevel(int level) { return soloGameController.pairsForLevel(level); }
+    public int[] boardDimensionsForLevel(int level) {
+        return soloGameController.boardDimensionsForLevel(level);
     }
-    int pairsForLevel(int level) {
-        return switch(level) {
-            case 1 -> 2;
-            case 2 -> 4;
-            case 3 -> 8;
-            case 4 -> 12;
-            default -> 18;
-        };
+    public void setupSoloLevel() { soloGameController.setupSoloLevel(); }
+    public void soloFlip(int index) { soloGameController.soloFlip(index); }
+    public void finishSoloLevel() { soloGameController.finishSoloLevel(); }
+    public void acceptSoloLevel(int acceptedLevel) {
+        soloGameController.acceptSoloLevel(acceptedLevel);
     }
-    int[] boardDimensionsForLevel(int level) {
-        return switch(level) {
-            case 1 -> new int[]{
-                2,2
-            };
-            case 2 -> new int[]{
-                2,4
-            };
-            case 3 -> new int[]{
-                4,4
-            };
-            case 4 -> new int[]{
-                4,6
-            };
-            default -> new int[]{
-                6,6
-            };
-        };
+    public void updateSoloClock() { soloGameController.updateSoloClock(); }
+    public String formatSoloTime(long millis) {
+        return soloGameController.formatSoloTime(millis);
     }
-    void setupSoloLevel() {
-        soloPairCount = pairsForLevel(soloLevel);
-        soloPairsFound = 0;
-        soloFirst = soloSecond = -1;
-        soloBusy = false;
-        soloMatched = new boolean[64];
-        soloEverFlipped = new boolean[64];
-        soloDeck = new int[64];
-        java.util.List<Integer> values = new java.util.ArrayList<>();
-        java.util.List<Integer> symbols = new java.util.ArrayList<>();
-        for (int i = 0; i < SYMBOL_NAMES.length; i++) symbols.add(i);
-        java.util.Collections.shuffle(symbols);
-        for (int i = 0; i < soloPairCount; i++) {
-            values.add(symbols.get(i));
-            values.add(symbols.get(i));
-        }
-        java.util.Collections.shuffle(values);
-        java.util.Arrays.fill(soloDeck, -1);
-        for (int i = 0; i < values.size(); i++) soloDeck[i] = values.get(i);
-        soloBoard.removeAll();
-        int[] dimensions = boardDimensionsForLevel(soloLevel);
-        int rows = dimensions[0], cols = dimensions[1];
-        soloBoard.setLayout(new GridLayout(rows, cols, 7, 7));
-        for (int i = 0; i < values.size(); i++) {
-            final int index = i;
-            CardTile tile = new CardTile();
-            tile.setPreferredSize(new Dimension(70, 76));
-            tile.setMinimumSize(new Dimension(46, 52));
-            tile.addActionListener(e -> soloFlip(index));
-            soloTiles[i] = tile;
-            soloBoard.add(tile);
-        }
-        for (int i = values.size(); i < 64; i++) soloTiles[i] = null;
-        soloLevelLabel.setText("LEVEL " + soloLevel + " / 5 · " + rows + "×" + cols);
-        soloPairsLabel.setText("0 / " + soloPairCount + " cặp");
-        soloStatusLabel.setText("Tìm đủ " + soloPairCount + " cặp để mở cấp tiếp theo.");
-        soloBoard.revalidate();
-        soloBoard.repaint();
-        updateSoloClock();
-    }
-    void soloFlip(int index) {
-        if (soloFinished || soloBusy || soloMatched[index] || soloTiles[index] == null || index == soloFirst) return;
-        CardTile tile = (CardTile) soloTiles[index];
-        soloEverFlipped[index] = true;
-        tile.setEverFlipped(true);
-        tile.setSymbolIndex(soloDeck[index]);
-        tile.setBackground(new Color(255,255,255));
-        tile.repaint();
-        if (soloFirst < 0) {
-            soloFirst = index;
-            return;
-        }
-        soloSecond = index;
-        soloBusy = true;
-        if (soloDeck[soloFirst] == soloDeck[soloSecond]) {
-            soloMatched[soloFirst] = soloMatched[soloSecond] = true;
-            soloPairsFound++;
-            soloTiles[soloFirst].setBackground(MINT);
-            soloTiles[soloSecond].setBackground(MINT);
-            soloFirst = soloSecond = -1;
-            soloBusy = false;
-            soloPairsLabel.setText(soloPairsFound + " / " + soloPairCount + " cặp");
-            if (soloPairsFound == soloPairCount) finishSoloLevel();
-        } else {
-            soloResolveTimer = new javax.swing.Timer(850, e -> {
-                CardTile first = (CardTile) soloTiles[soloFirst];
-                CardTile second = (CardTile) soloTiles[soloSecond];
-                first.setSymbolIndex(-1);
-                second.setSymbolIndex(-1);
-                first.setEverFlipped(soloEverFlipped[soloFirst]);
-                second.setEverFlipped(soloEverFlipped[soloSecond]);
-                first.setBackground(LAVENDER);
-                second.setBackground(LAVENDER);
-                first.repaint();
-                second.repaint();
-                soloFirst = soloSecond = -1;
-                soloBusy = false;
-            }
-            );
-            soloResolveTimer.setRepeats(false);
-            soloResolveTimer.start();
-        }
-    }
-    void finishSoloLevel() {
-        if (soloAwaitingServer) return;
-        soloAwaitingServer = true;
-        soloPendingElapsed = System.currentTimeMillis() - soloStartedAt;
-        if (soloRecordLabel != null) soloRecordLabel.setText("Đang xác nhận kết quả với Server...");
-        soloStatusLabel.setText("Đang xác nhận kết quả level...");
-        send("SOLO_LEVEL_COMPLETE", "level", soloLevel, "timeMs", (int)Math.min(Integer.MAX_VALUE, soloPendingElapsed));
-    }
-    void acceptSoloLevel(int acceptedLevel) {
-        if (!soloAwaitingServer || acceptedLevel != soloLevel) return;
-        soloAwaitingServer = false;
-        if (soloRecordLabel != null) soloRecordLabel.setText("Thành tích tốt nhất hiện tại: Level " + soloLevel + " · " + formatSoloTime(soloPendingElapsed));
-        if (soloLevel == 5) {
-            soloFinished = true;
-            stopSoloTimers();
-
-            soloStatusLabel.setText("XUẤT SẮC! Hoàn thành cả 5 level trong "
-                    + formatSoloTime(soloPendingElapsed) + ". Tổng thưởng: 40 xu.");
-
-            SoloResultDialog.show(frame, formatSoloTime(soloPendingElapsed), 40);
-
-            showPage("lobby");
-            return;
-        }
-        int next = soloLevel + 1;
-        soloStatusLabel.setText(soloLevel == 4
-                ? "Hoàn thành Level 4! Bạn đã nhận mốc thưởng +20 xu."
-                : "Hoàn thành Level " + soloLevel + "! Chuẩn bị sang cấp tiếp theo...");
-        javax.swing.Timer advance = new javax.swing.Timer(1000, e -> {
-            soloLevel = next;
-            setupSoloLevel();
-        });
-        advance.setRepeats(false);
-        advance.start();
-    }
-    void updateSoloClock() {
-        if (soloTimerLabel != null && soloStartedAt > 0) soloTimerLabel.setText(formatSoloTime(System.currentTimeMillis() - soloStartedAt));
-    }
-    String formatSoloTime(long millis) {
-        long sec = millis / 1000;
-        return String.format("%02d:%02d", sec / 60, sec % 60);
-    }
-    void stopSoloTimers() {
-        if (soloClock != null) soloClock.stop();
-        if (soloResolveTimer != null) soloResolveTimer.stop();
-    }
+    public void stopSoloTimers() { soloGameController.stopSoloTimers(); }
+    public void onSoloServerError() { soloGameController.onServerError(); }
     // =====================================================
     // HISTORY
     // =====================================================
     // =====================================================
     // LEADERBOARD
     // =====================================================
-    void updateLeaderboardTabs() {
-        if (soloLeaderboardTab == null || pvpLeaderboardTab == null) return;
-        soloLeaderboardTab.setBackground(showingSoloLeaderboard ? PURPLE_DARK : LAVENDER);
-        soloLeaderboardTab.setForeground(showingSoloLeaderboard ? Color.WHITE : PURPLE_DARK);
-        pvpLeaderboardTab.setBackground(!showingSoloLeaderboard ? PURPLE_DARK : LAVENDER);
-        pvpLeaderboardTab.setForeground(!showingSoloLeaderboard ? Color.WHITE : PURPLE_DARK);
-    }
+    public void updateLeaderboardTabs() { dataPageController.updateLeaderboardTabs(); }
     // =====================================================
     // DATA PAGE
     // =====================================================
     // =====================================================
     // TABLE STYLE
     // =====================================================
-    void styleTable(JTable table) {
+    public void styleTable(JTable table) {
         table.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         table.setForeground(TEXT);
         table.setBackground(WHITE);
@@ -600,7 +464,7 @@ public class MainFrame {
     // =====================================================
     // TABLE DECORATIONS
     // =====================================================
-    void decorateHistory(JTable table) {
+    public void decorateHistory(JTable table) {
         if (table.getColumnCount() == 0) {
             return;
         }
@@ -639,7 +503,7 @@ public class MainFrame {
         .getColumn(0)
         .setCellRenderer(historyRenderer);
     }
-    void decorateLeaderboard(JTable table) {
+    public void decorateLeaderboard(JTable table) {
         if (table.getColumnCount() == 0) {
             return;
         }
@@ -696,129 +560,19 @@ public class MainFrame {
     // =====================================================
     // UPDATE TABLE DATA
     // =====================================================
-    void updateDataPage(
-    String pageName,
-    ArrayNode rows,
-    String[] keys
-    ) {
-        JTable table;
-        String[] labels;
-        if (pageName.equals("history")) {
-            table = historyTable;
-            labels = new String[]{
-                "Đối thủ", "Tỉ số", "Kết quả", "Xu thay đổi", "Thời gian"
-            };
-        } else {
-            table = leaderboardTable;
-            labels = pageName.equals("soloLeaderboard")
-            ? new String[]{
-                "Người chơi", "Level cao nhất", "Thành tích", "Thời gian tốt nhất"
-            }
-            : new String[]{
-                "Người chơi", "Điểm", "Số trận thắng", "Tỷ lệ thắng (%)"
-            };
-        }
-        if (table == null) {
-            return;
-        }
-        DefaultTableModel model = new DefaultTableModel(labels, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        if (rows != null) {
-            for (JsonNode element : rows) {
-                ObjectNode obj = (ObjectNode) element;
-                Object[] row = new Object[keys.length];
-                for (int i = 0; i < keys.length; i++) {
-                    row[i] = obj.has(keys[i])
-                    && !obj.get(keys[i]).isNull()
-                    ? (keys[i].equals("winRate")
-                        ? String.format(Locale.US, "%.2f", obj.get(keys[i]).asDouble())
-                        : obj.get(keys[i]).asText())
-                    : "";
-                }
-
-                if (pageName.equals("history") && row.length > 3 && row[3] != null) {
-                    String coinChange = row[3].toString();
-
-                    try {
-                        int coins = Integer.parseInt(coinChange);
-
-                        if (coins > 0) {
-                            row[3] = "+" + coins;
-                        }
-                    } catch (NumberFormatException ignored) {
-                    }
-                }
-                model.addRow(row);
-            }
-        }
-        table.setModel(model);
-        styleTable(table);
-        if (pageName.equals("leaderboard")) {
-            decorateLeaderboard(table);
-            showingSoloLeaderboard = false;
-            updateLeaderboardTabs();
-        } else if (pageName.equals("soloLeaderboard")) {
-            decorateLeaderboard(table);
-            showingSoloLeaderboard = true;
-            updateLeaderboardTabs();
-        } else {
-            decorateHistory(table);
-        }
-        showPage(pageName.equals("history") ? "history" : "leaderboard");
+    public void updateDataPage(String pageName, ArrayNode rows, String[] keys) {
+        dataPageController.updateDataPage(pageName, rows, keys);
     }
-    void updateCollection(ArrayNode rows) {
-        if (collectionTable == null) return;
-        DefaultTableModel model = new DefaultTableModel(new String[]{
-            "Mã thẻ", "Nhóm", "Tên thẻ", "Mô tả", "Giá (xu)"
-        }
-        , 0) {
-            @Override public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        if (rows != null) for (JsonNode el : rows) {
-            ObjectNode o = (ObjectNode) el;
-            String category=Json.str(o,"category");
-            category=category.equals("ATTACK")?"Tấn công":category.equals("SUPPORT")?"Hỗ trợ":"May mắn";
-            model.addRow(new Object[]{
-                Json.str(o,"code"), category, Json.str(o,"name"), Json.str(o,"description"), Json.integer(o,"price",0)
-            }
-            );
-        }
-        collectionTable.setModel(model);
-        styleTable(collectionTable);
-        collectionTable.setRowHeight(58);
-        if(collectionTable.getColumnCount()>3)collectionTable.getColumnModel().getColumn(3).setPreferredWidth(520);
-        showPage("collection");
+    public void updateCollection(ArrayNode rows) {
+        dataPageController.updateCollection(rows);
     }
-    void startPvpTurnClock(int seconds) {
-        if (pvpTurnClock != null) pvpTurnClock.stop();
-        int duration = Math.max(1, seconds);
-        pvpTurnDeadline = System.currentTimeMillis() + duration * 1000L;
-        updatePvpTurnClock();
-        pvpTurnClock = new javax.swing.Timer(200, e -> updatePvpTurnClock());
-        pvpTurnClock.start();
-    }
-    void updatePvpTurnClock() {
-        if (turnTimerLabel == null || pvpTurnDeadline <= 0) return;
-        long remaining = Math.max(0, (pvpTurnDeadline - System.currentTimeMillis() + 999) / 1000);
-        turnTimerLabel.setText("Thời gian lượt: " + remaining + "s");
-        turnTimerLabel.setForeground(remaining <= 10 ? new Color(200, 45, 55) : PURPLE_DARK);
-        if (remaining == 0 && pvpTurnClock != null) pvpTurnClock.stop();
-    }
-    void stopPvpTurnClock() {
-        if (pvpTurnClock != null) pvpTurnClock.stop();
-        pvpTurnDeadline = 0;
-        if (turnTimerLabel != null) turnTimerLabel.setText("Thời gian lượt: —");
-    }
-    void appendLog(String message) {
+    public void startPvpTurnClock(int seconds) { pvpGameController.startTurnClock(seconds); }
+    public void updatePvpTurnClock() { pvpGameController.updateTurnClock(); }
+    public void stopPvpTurnClock() { pvpGameController.stopTurnClock(); }
+    public void appendLog(String message) {
         appendLog(message, TEXT);
     }
-    void appendLog(String message, Color color) {
+    public void appendLog(String message, Color color) {
         if (matchLogArea == null) return;
         SimpleAttributeSet style = new SimpleAttributeSet();
         StyleConstants.setForeground(style, color);
@@ -830,7 +584,7 @@ public class MainFrame {
         } catch (BadLocationException ignored) {
         }
     }
-    void refreshPrivateCards(ArrayNode cards) {
+    public void refreshPrivateCards(ArrayNode cards) {
         ownedCardCodes.clear();
         privateCardNames.clear();
         privateCardDescriptions.clear();
@@ -845,7 +599,7 @@ public class MainFrame {
         }
         renderPrivateCards();
     }
-    void renderPrivateCards() {
+    public void renderPrivateCards() {
         if(ownedCardPanel==null)return;
         ownedCardPanel.removeAll();
         if(ownedCardCodes.isEmpty()){
@@ -903,137 +657,47 @@ public class MainFrame {
     // =====================================================
     // NETWORK CONNECTION
     // =====================================================
-    void connect() {
-        if (networkClient != null) {
-            networkClient.close();
-        }
-
-        String host = System.getProperty("cardgame.host",
-                System.getenv().getOrDefault("CARDGAME_HOST", "10.199.133.152"));
-
-        int port = Integer.getInteger("cardgame.port",
-                Integer.parseInt(System.getenv().getOrDefault("CARDGAME_PORT", "5000")));
-
-        networkClient = new NetworkClient(host, port,
-                message -> SwingUtilities.invokeLater(() -> handle(message)),
-                error -> SwingUtilities.invokeLater(() -> {
-                    if (loginButton != null) loginButton.setEnabled(true);
-                    if (registerButton != null) registerButton.setEnabled(true);
-
-                    session.clear();
-                    stopPvpTurnClock();
-                    stopSoloTimers();
-
-                    showPage("login");
-                    popup(error);
-                })
-        );
-
-        networkClient.connect();
-
-        if (reconnectTimer == null) {
-            reconnectTimer = new javax.swing.Timer(3000, e -> {
-                if (networkClient != null && !networkClient.isConnected()) {
-                    networkClient.connect();
-                }
-            });
-
-            reconnectTimer.start();
-        }
-    }
-    void handleSessionReplaced(String message) {
-        session.clear();
-        stopPvpTurnClock();
-        RpsDialog.closeActive();
-        OrderChoiceDialog.closeActive();
-        CardPurchaseDialog.closeActive();
-        CardUseDialog.closeActive();
-        if (loginButton != null) loginButton.setEnabled(true);
-        if (registerButton != null) registerButton.setEnabled(true);
-        LoginPanel.clearFields();
-        RegisterPanel.clearFields();
-        showPage("login");
-        popup(message == null || message.isBlank()
-                ? "Tài khoản đã được đăng nhập trên thiết bị khác. Vui lòng đăng nhập lại."
-                : message + " Vui lòng đăng nhập lại.");
-        connect();
+    public void connect() { clientConnectionController.connect(); }
+    public void handleSessionReplaced(String message) {
+        clientConnectionController.handleSessionReplaced(message);
     }
     public void send(String type, Object... pairs) {
-        if (networkClient == null || !networkClient.isConnected()) {
-            popup("Chưa kết nối Server.");
-            if (loginButton != null) loginButton.setEnabled(true);
-            if (registerButton != null) registerButton.setEnabled(true);
-            return;
-        }
-        try {
-            networkClient.send(type, pairs);
-        } catch (IOException e) {
-            if (loginButton != null) loginButton.setEnabled(true);
-            if (registerButton != null) registerButton.setEnabled(true);
-            popup("Không gửi được yêu cầu: " + e.getMessage());
-        }
+        clientConnectionController.send(type, pairs);
     }
     // =====================================================
     // HANDLE SERVER MESSAGES
     // =====================================================
-    void handle(ObjectNode message) {
+    public void handle(ObjectNode message) {
         ServerMessageHandler.handle(this, message);
     }
-    void setTurnIndicator(boolean ownTurn) {
+    public void setTurnIndicator(boolean ownTurn) {
         if (gameStatus == null) return;
         gameStatus.setText(ownTurn ? "Lượt của bạn" : "Lượt đối thủ");
         gameStatus.setForeground(ownTurn ? new Color(35, 145, 82) : new Color(205, 67, 67));
         gameStatus.setFont(new Font("Segoe UI", Font.BOLD, 15));
     }
-    String scoreForMe(int score1, int score2, ObjectNode message) {
+    public String scoreForMe(int score1, int score2, ObjectNode message) {
         String p1 = Json.str(message, "player1");
         return session.username.equals(p1) ? score1 + "   —   " + score2 : score2 + "   —   " + score1;
     }
-    void refreshBoardEnabled() {
+    public void refreshBoardEnabled() {
         int openCount=0;
         for(int i=0;i<PVP_BOARD_SIZE;i++)if(revealed[i]&&!privatePeek[i])openCount++;
         boolean waitingEndTurnChoice=cardPromptPhase.equals("END_TURN")&&!availableCardCodes.isEmpty();
         for(int i=0;i<PVP_BOARD_SIZE;i++)cardButtons[i].setEnabled(selectingCardTarget ? (!matched[i]&&!revealed[i]&&!locked[i]) : (myTurn&&!waitingEndTurnChoice&&!matched[i]&&!revealed[i]&&!locked[i]&&openCount<2));
     }
-    void showCardPurchaseDialog(ArrayNode cards) {
-        CardPurchaseDialog.show(frame, session.coins, cards,
-            selected -> send("BUY_SELECTION", "codes", selected),
-            selected -> {
-                send("BUY_SELECTION", "codes", selected);
-                send("BUY_CONFIRM");
-            }
-        );
+    public void showCardPurchaseDialog(ArrayNode cards) {
+        pvpGameController.showCardPurchaseDialog(cards);
     }
-    void useOwnedCard(String code) {
-        if(!availableCardCodes.contains(code)) return;
-        if(code.equals("A02")||code.equals("S01")){
-            if (!CardUseDialog.confirmTargetCard(frame, code)) return;
-            selectingCardTarget=true;
-            pendingCardUseCode=code;
-            availableCardCodes.clear();
-            renderPrivateCards();
-            setTurnIndicator(true);
-            refreshBoardEnabled();
-            return;
-        }
-        if (CardUseDialog.confirmUse(frame, privateCardNames.getOrDefault(code, code))) {
-            availableCardCodes.clear();
-            myTurn=false;
-            renderPrivateCards();
-            refreshBoardEnabled();
-            send("USE_CARD", "code", code, "index", -1);
-        }
-    }
-    void showOrderChoiceDialog() {
-        OrderChoiceDialog.show(frame, order -> send("CHOOSE_ORDER", "order", order));
-    }
-    void showRpsChoiceDialog(boolean tie) {
-        RpsDialog.show(frame, tie, choice -> send("RPS_CHOICE", "choice", choice));
+    public void useOwnedCard(String code) { pvpGameController.useOwnedCard(code); }
+    public void showOrderChoiceDialog() { pvpGameController.showOrderChoiceDialog(); }
+    public void showRpsChoiceDialog(boolean tie) {
+        pvpGameController.showRpsChoiceDialog(tie);
     }
     // =====================================================
     // POPUP
     // =====================================================
-    void popup(String message) {
+    public void popup(String message) {
         JOptionPane pane = new JOptionPane(
                 message,
                 JOptionPane.INFORMATION_MESSAGE
@@ -1111,73 +775,4 @@ public class MainFrame {
      * JLabel tự xuống dòng theo bề rộng thật của khung chứa.
      * Chiều cao ưu tiên được tính lại theo bề rộng hiện tại nên chữ không bao giờ bị cắt hay đè lên thành phần khác.
      */
-    private static class InlineWrapLabel extends JLabel {
-        private final int maxWidth;
-        private final int align;
-        private int knownWidth = -1;
-
-        public InlineWrapLabel(String text, int maxWidth) {
-            this(text, maxWidth, SwingConstants.LEFT);
-        }
-
-        public InlineWrapLabel(String text, int maxWidth, int alignment) {
-            super((String) null, alignment);
-            this.maxWidth = maxWidth;
-            this.align = alignment;
-            setText(text);
-        }
-
-        private String toHtml(String text) {
-            if (text == null) return null;
-            if (text.regionMatches(true, 0, "<html>", 0, 6)) return text;
-            String a = align == SwingConstants.CENTER ? "center" : align == SwingConstants.RIGHT ? "right" : "left";
-            return "<html><div style='text-align:" + a + "'>" + text + "</div></html>";
-        }
-
-        @Override
-        public void setText(String text) {
-            super.setText(toHtml(text));
-        }
-
-        private int availableWidth() {
-            Container p = getParent();
-            if (p == null || p.getWidth() <= 0) return maxWidth;
-            Insets pi = p.getInsets();
-            int w = p.getWidth() - pi.left - pi.right;
-            return Math.min(maxWidth, Math.max(40, w));
-        }
-
-        @Override
-        public Dimension getPreferredSize() {
-            View view = (View) getClientProperty(BasicHTML.propertyKey);
-            if (view == null) return super.getPreferredSize();
-            Insets in = getInsets();
-            int avail = Math.max(40, availableWidth() - in.left - in.right);
-            view.setSize(avail, 0);
-            int h = (int) Math.ceil(view.getPreferredSpan(View.Y_AXIS)) + in.top + in.bottom;
-            return new Dimension(avail + in.left + in.right, Math.max(h, getFontMetrics(getFont()).getHeight()));
-        }
-
-        @Override
-        public Dimension getMinimumSize() {
-            return new Dimension(0, getPreferredSize().height);
-        }
-
-        @Override
-        public Dimension getMaximumSize() {
-            Insets in = getInsets();
-            return new Dimension(maxWidth + in.left + in.right, getPreferredSize().height);
-        }
-
-        @Override
-        public void setBounds(int x, int y, int w, int h) {
-            boolean widthChanged = w != getWidth();
-            super.setBounds(x, y, w, h);
-            if (widthChanged && w != knownWidth) {
-                knownWidth = w;
-                SwingUtilities.invokeLater(this::revalidate);
-            }
-        }
-    }
-
 }

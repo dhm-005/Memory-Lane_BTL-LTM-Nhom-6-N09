@@ -4,7 +4,9 @@ package com.cardgame.server.network;
 import tools.jackson.databind.node.ObjectNode;
 import com.cardgame.server.MainServer;
 import com.cardgame.server.model.Room;
+import com.cardgame.server.model.User;
 import com.cardgame.server.util.Json;
+import com.cardgame.server.util.TerminalLog;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -31,10 +33,38 @@ public final class ClientHandler extends Thread {
         this.onClose = onClose;
         setName("client-" + socket.getPort());
     }
+
+    public synchronized void setUser(User user) {
+        if (user == null) {
+            userId = -1;
+            username = "";
+            soloProgressLevel = 0;
+            soloRunStartedAtNanos = 0;
+            soloLevelStartedAtNanos = 0;
+        } else {
+            userId = user.getId();
+            username = user.getUsername();
+        }
+    }
+
+    private String peer() {
+        String identity = username == null || username.isBlank() ? remoteAddress() : username;
+        return identity + "/" + remoteAddress();
+    }
+
+    private String remoteAddress() {
+        return String.valueOf(socket.getRemoteSocketAddress());
+    }
+
     public synchronized void send(ObjectNode message) {
         try {
-            if (writer != null) Json.send(writer, message);
+            if (writer != null) {
+                String type = Json.str(message, "type");
+                TerminalLog.log("SEND", "[" + peer() + "] -> type=" + type);
+                Json.send(writer, message);
+            }
         } catch (IOException e) {
+            TerminalLog.log("NET", "Send failed to [" + peer() + "]: " + e.getMessage());
             try {
                 socket.close();
             } catch (IOException ignored) {
@@ -50,13 +80,17 @@ public final class ClientHandler extends Thread {
             String line;
             while ((line = readBoundedLine(reader, 65536)) != null) {
                 try {
-                    MessageDispatcher.dispatch(this, Json.parse(line));
+                    ObjectNode message = Json.parse(line);
+                    logReceived(message);
+                    MessageDispatcher.dispatch(this, message);
                 } catch (Exception e) {
+                    TerminalLog.log("NET", "Invalid request from [" + peer() + "]: "
+                            + e.getClass().getSimpleName());
                     send(MainServer.error("Yêu cầu không hợp lệ: " + e.getMessage()));
                 }
             }
-        } catch (IOException ignored) {
-            // The client closed the connection.
+        } catch (IOException e) {
+            TerminalLog.log("NET", "Connection error for [" + peer() + "]: " + e.getMessage());
         } finally {
             try {
                 disconnect();
@@ -64,6 +98,21 @@ public final class ClientHandler extends Thread {
                 onClose.run();
             }
         }
+
+    }
+
+    private void logReceived(ObjectNode message) {
+        ObjectNode safeMessage = message.deepCopy();
+        String type = Json.str(message, "type");
+        if (ProtocolMessageType.LOGIN.equals(type)
+                || ProtocolMessageType.REGISTER.equals(type)
+                || ProtocolMessageType.CHANGE_PASSWORD.equals(type)) {
+            for (String field : new String[]{"password", "oldPassword", "newPassword"}) {
+                if (safeMessage.has(field)) safeMessage.put(field, "[REDACTED]");
+            }
+        }
+        TerminalLog.log("RECV", "[" + peer() + "] -> type=" + type
+                + " payload=" + safeMessage);
     }
     private String readBoundedLine(BufferedReader input, int maxLength) throws IOException {
         StringBuilder line = new StringBuilder();
@@ -78,12 +127,21 @@ public final class ClientHandler extends Thread {
         return line.isEmpty() ? null : line.toString();
     }
     public void disconnect() {
+        String disconnectedUser = username;
+        String endpoint = remoteAddress();
         if (userId > 0) OnlineUsers.all().remove(userId, this);
         Room currentRoom = room;
-        if (currentRoom != null) currentRoom.playerDisconnected(this);
         try {
-            socket.close();
-        } catch (IOException ignored) {
+            if (currentRoom != null) currentRoom.playerDisconnected(this);
+        } finally {
+            setUser(null);
+            try {
+                socket.close();
+            } catch (IOException ignored) {
+            }
+            TerminalLog.log("NET", "Client disconnected: "
+                    + (disconnectedUser == null || disconnectedUser.isBlank()
+                    ? endpoint : disconnectedUser + "/" + endpoint));
         }
     }
 }
