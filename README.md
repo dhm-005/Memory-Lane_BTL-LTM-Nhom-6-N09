@@ -10,8 +10,8 @@
 |-----|-----------|------|-------|----------|
 | 1 | Đào Hà My | B23DCCN571 | daohamyvn2005@gmail.com | ... |
 | 2 | Cao Thị Thanh Nhàn | B23DCCN618 | nhan1152005@gmail.com | ... |
-| 3 | Đặng Thanh Thúy | B23DCCN807 | c@example.com | ... |
-| 4 | Nguyễn Đức Minh | B23DCCN555 | d@example.com | ... |
+| 3 | Đặng Thanh Thúy | B23DCCN807 | thanhthuygdt868686@gmail.com | ... |
+| 4 | Nguyễn Đức Minh | B23DCCN555 | samminh2005@gmail.com | ... |
 
 
 **Tên nhóm:** Nhóm 06 – Lập trình mạng  
