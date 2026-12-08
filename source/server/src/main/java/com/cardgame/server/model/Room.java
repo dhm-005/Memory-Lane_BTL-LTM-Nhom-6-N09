@@ -1,17 +1,22 @@
 package com.cardgame.server.model;
 
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ScheduledFuture;
+
+import static com.cardgame.server.MainServer.BOARD_SIZE;
+import com.cardgame.server.network.ClientHandler;
 import com.cardgame.server.network.ProtocolMessageType;
+import com.cardgame.server.service.PvPGameService;
+import com.cardgame.server.service.RoomService;
+import com.cardgame.server.util.Json;
+
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
-import com.cardgame.server.network.ClientHandler;
-import com.cardgame.server.util.Json;
-import java.time.LocalDateTime;
-import java.util.*;
-import java.util.concurrent.*;
-import static com.cardgame.server.MainServer.BOARD_SIZE;
-import com.cardgame.server.service.RoomService;
-import com.cardgame.server.service.PvPGameService;
 public final class Room {
     public final Match state = new Match(BOARD_SIZE);
     public final String id;

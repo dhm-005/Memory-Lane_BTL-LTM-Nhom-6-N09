@@ -1,17 +1,13 @@
 package com.cardgame.client.view;
 
-import com.cardgame.client.view.components.CardTile;
-import com.cardgame.client.view.components.RoundedPanel;
-import com.cardgame.client.view.components.VectorIcon;
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableCellRenderer;
-import java.awt.*;
-import java.awt.event.*;
-import java.awt.geom.*;
-import java.util.*;
-import static com.cardgame.client.view.MainFrame.*;
-import static com.cardgame.client.view.UiTheme.*;
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+
+import javax.swing.JButton;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+
+import static com.cardgame.client.view.UiTheme.WHITE;
 public final class SoloGamePanel {
     private SoloGamePanel() {
     }
