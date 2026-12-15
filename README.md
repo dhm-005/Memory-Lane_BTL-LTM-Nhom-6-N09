@@ -111,7 +111,7 @@ mvn test
 
 ## 🔗 GIAO TIẾP (GIAO THỨC SỬ DỤNG)
 
-Client và Server giao tiếp qua **TCP Socket**, mỗi thông điệp là một chuỗi **JSON Object** trên một dòng độc lập (kết thúc bằng `\n`). Trường `type` xác định loại hành động/sự kiện. Chi tiết đầy đủ được mô tả tại `source/docs/PROTOCOL.md`.
+Client và Server giao tiếp qua **TCP Socket**, mỗi thông điệp là một chuỗi **JSON Object** trên một dòng độc lập (kết thúc bằng `\n`). Trường `type` xác định loại hành động/sự kiện.
 
 | Nhóm chức năng | Message `type` (Client → Server) | Message `type` (Server → Client) |
 |----------------|--------------------------------|---------------------------------|
@@ -122,7 +122,7 @@ Client và Server giao tiếp qua **TCP Socket**, mỗi thông điệp là một
 | Chơi đơn (Solo) | `SOLO_START`, `SOLO_BEST`, `SOLO_LEVEL_COMPLETE` | `SOLO_BEST`, `SOLO_LEVEL_OK`, `SOLO_REWARD_OK`, `SOLO_LEADERBOARD`, `ERROR` |
 | Thống kê và dữ liệu | `HISTORY`, `LEADERBOARD`, `SOLO_LEADERBOARD`, `CARD_COLLECTION` | `HISTORY`, `LEADERBOARD`, `SOLO_LEADERBOARD`, `CARD_COLLECTION`, `ERROR` |
 
-`ERROR` là phản hồi lỗi dùng chung, bao gồm cả lỗi đăng nhập; code hiện tại không phát message `LOGIN_FAILED`. Danh sách trường dữ liệu và luồng chi tiết nằm trong `source/docs/PROTOCOL.md`.
+`ERROR` là phản hồi lỗi dùng chung.
 
 ---
 

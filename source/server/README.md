@@ -58,11 +58,16 @@ Server chạy tại địa chỉ '127.0.0.1:5000', lắng nghe TCP trên cổng 
 ---
 
 ## 🔗 GIAO TIẾP
+Client và Server giao tiếp qua **TCP Socket**, mỗi thông điệp là một chuỗi **JSON Object** trên một dòng độc lập (kết thúc bằng `\n`). Trường `type` xác định loại hành động/sự kiện.
 
-| Endpoint | Method | Input | Output |
-|----------|--------|-------|--------|
-| `/health` | GET | — | `{"status":"ok"}` |
-| `/api/...` | POST | `{...}` | `{...}` |
+| Nhóm chức năng | Message `type` (Client → Server) | Message `type` (Server → Client) |
+|----------------|--------------------------------|---------------------------------|
+| Tài khoản | `REGISTER`, `LOGIN`, `CHANGE_PASSWORD`, `LOGOUT` | `LOGIN_OK`, `PASSWORD_CHANGED`, `LOGOUT_OK`, `SESSION_REPLACED`, `ERROR` |
+| Phòng chờ | `LIST_ROOMS`, `CREATE_ROOM`, `JOIN_ROOM`, `READY`, `UNREADY`, `LEAVE_ROOM` | `ROOMS`, `LOBBY_UPDATE`, `ROOM_JOINED`, `ROOM_STATE`, `ROOM_CANCELLED`, `ROOM_LEFT` |
+| Chuẩn bị trận PvP | `RPS_CHOICE`, `CHOOSE_ORDER`, `BUY_SELECTION`, `BUY_CONFIRM` | `RPS_START`, `RPS_WAIT`, `RPS_TIE`, `RPS_RESULT`, `ORDER_SELECTED`, `CARD_OFFERS`, `BUY_CONFIRMED`, `COINS_UPDATED`, `GAME_START`, `PRIVATE_CARDS` |
+| Trong trận PvP | `FLIP`, `USE_CARD`, `SKIP_CARD`, `SHIELD_RESPONSE`, `LEAVE_MATCH` | `CARD_FLIP`, `ROUND_RESULT`, `BOARD_RESET`, `TURN_CHANGED`, `CARD_PROMPT`, `CARD_USED`, `CARD_EFFECT`, `SHIELD_PROMPT`, `SHIELD_BLOCKED`, `PRIVATE_REVEAL`, `CARD_FAILED`, `BONUS_ATTEMPT`, `LUCKY_PAIR`, `BOARD_SHUFFLED`, `TURN_SKIPPED`, `TURN_TIMEOUT`, `GAME_OVER`, `MATCH_CANCELLED` |
+| Chơi đơn (Solo) | `SOLO_START`, `SOLO_BEST`, `SOLO_LEVEL_COMPLETE` | `SOLO_BEST`, `SOLO_LEVEL_OK`, `SOLO_REWARD_OK`, `SOLO_LEADERBOARD`, `ERROR` |
+| Thống kê và dữ liệu | `HISTORY`, `LEADERBOARD`, `SOLO_LEADERBOARD`, `CARD_COLLECTION` | `HISTORY`, `LEADERBOARD`, `SOLO_LEADERBOARD`, `CARD_COLLECTION`, `ERROR` |
 
 ---
 
