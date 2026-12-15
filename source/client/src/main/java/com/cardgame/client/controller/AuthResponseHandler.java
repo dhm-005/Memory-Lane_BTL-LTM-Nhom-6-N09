@@ -1,22 +1,12 @@
 package com.cardgame.client.controller;
 
 import com.cardgame.client.network.ProtocolMessageType;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.cardgame.client.util.Json;
-import com.cardgame.client.model.RoomInfo;
 import com.cardgame.client.view.MainFrame;
 import com.cardgame.client.view.LoginPanel;
 import com.cardgame.client.view.RegisterPanel;
 import com.cardgame.client.view.LobbyPanel;
-import com.cardgame.client.view.components.CardTile;
-import com.cardgame.client.view.dialogs.*;
-import javax.swing.*;
-import java.awt.*;
-import java.util.Arrays;
-import static com.cardgame.client.view.MainFrame.*;
-import static com.cardgame.client.view.UiTheme.*;
 
 public final class AuthResponseHandler {
     private AuthResponseHandler() {}

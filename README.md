@@ -8,10 +8,10 @@
 
 | STT | Họ và Tên | MSSV | Email | Đóng góp |
 |-----|-----------|------|-------|----------|
-| 1 | Đào Hà My | B23DCCN571 | daohamyvn2005@gmail.com | ... |
-| 2 | Cao Thị Thanh Nhàn | B23DCCN618 | nhan1152005@gmail.com | ... |
-| 3 | Đặng Thanh Thúy | B23DCCN807 | thanhthuygdt868686@gmail.com | ... |
-| 4 | Nguyễn Đức Minh | B23DCCN555 | samminh2005@gmail.com | ... |
+| 1 | Đào Hà My | B23DCCN571 | daohamyvn2005@gmail.com | Nghiệp vụ tài khoản và phân quyền |
+| 2 | Cao Thị Thanh Nhàn | B23DCCN618 | nhan1152005@gmail.com | Quản lí kết nối đa luồng |
+| 3 | Đặng Thanh Thúy | B23DCCN807 | thanhthuygdt868686@gmail.com | Xử lí luồng game solo |
+| 4 | Nguyễn Đức Minh | B23DCCN555 | samminh2005@gmail.com | Xử lí luồng game PvP|
 
 
 **Tên nhóm:** Nhóm 06 – Lập trình mạng  

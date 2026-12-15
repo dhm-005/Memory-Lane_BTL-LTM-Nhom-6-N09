@@ -1,22 +1,32 @@
-# Memory Lane Client
+# MODULE CLIENT
 
-Client là ứng dụng desktop Java dùng để đăng nhập, tham gia phòng PvP, chơi Solo và xem dữ liệu người chơi. Giao diện được xây dựng bằng Swing với FlatLaf; Client kết nối tới Server bằng TCP Socket và trao đổi JSON theo từng dòng. Client không kết nối trực tiếp tới MySQL.
+> Là ứng dụng desktop độc lập đóng vai trò tầng giao diện và tương tác trực tiếp với người dùng, được xây dựng bằng Java Swing kết hợp giao diện FlatLaf. Tầng mạng của Client vận hành thông qua NetworkClient sử dụng TCP Socket với hai luồng nền chuyên biệt cho việc thiết lập kết nối và lắng nghe gói tin JSON bất đồng bộ từ Server, tách biệt hoàn toàn với luồng vẽ giao diện. Client chỉ lưu giữ trạng thái phiên làm việc tạm thời, không chứa logic trọng tài hay kết nối trực tiếp tới MySQL.
 
-## Công nghệ
+---
 
-- Java 17
-- Apache Maven
-- Java Swing và FlatLaf
-- TCP Socket, JSON (Jackson)
+## 🎯 MỤC TIÊU
 
-## Yêu cầu
+Client chịu trách nhiệm:
+- Gửi yêu cầu đến server
+- Hiển thị kết quả cho người dùng
+- Cung cấp giao diện tương tác
 
-- JDK 17 trở lên
-- Apache Maven nếu chạy từ mã nguồn
-- Server đang chạy và có thể truy cập qua TCP
+---
 
-## Chạy Client
+## ⚙️ CÔNG NGHỆ SỬ DỤNG
 
+| Thành phần | Công nghệ |
+|------------|-----------|
+| Ngôn ngữ |  Java |
+| Thư viện chính | Java Swing, FlatLaf |
+| Giao thức | TCP Socket, JSON (Jackson) |
+
+## 🚀 HƯỚNG DẪN CHẠY
+
+### Cài đặt
+Sao chép file 'config.properties.example' và đổi tên thành 'config.properties' để cấu hình các biến môi trường.
+
+### Chạy chương trình
 Từ thư mục `source/client`, dùng script trên Windows:
 
 ```bat
@@ -45,8 +55,13 @@ mvn package
 
 Khi khởi chạy trực tiếp `MainClient` mà không truyền cấu hình, giá trị fallback hiện tại trong ứng dụng là `10.199.133.152:5000`. Nên chỉ định `cardgame.host`/`cardgame.port` hoặc dùng `run-client.bat` để kết nối đúng Server.
 
-## Cấu trúc mã nguồn
+### Cấu hình (nếu cần)
+- Server URL: `127.0.0.1:5000`
+- Có thể thay đổi trong file `config.properties`
 
+---
+
+## 📦 CẤU TRÚC
 ```text
 src/main/java/com/cardgame/client/
 ├── MainClient.java       # Điểm khởi chạy, thiết lập FlatLaf
@@ -57,8 +72,10 @@ src/main/java/com/cardgame/client/
 └── view/                 # Cửa sổ, màn hình, dialog và component Swing
 ```
 
-`MainFrame` điều phối cửa sổ và một số luồng chức năng; `ServerMessageHandler` xử lý các message Server gửi về và cập nhật giao diện. Mã nguồn hiện tại cũng thực hiện luật ghép cặp của chế độ Solo ở Client; Server kiểm tra tiến trình và thời gian tối thiểu khi Client báo hoàn thành cấp độ, nhưng không xác minh từng lượt lật/ghép cặp.
+---
 
-## Giao thức
+## 📝 GHI CHÚ
 
-Các message được gửi dưới dạng một JSON object trên mỗi dòng TCP. Danh sách message và trường dữ liệu được mô tả trong [`../docs/PROTOCOL.md`](../docs/PROTOCOL.md).
+- Đảm bảo server đã chạy trước khi khởi động client
+
+
