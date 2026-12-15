@@ -24,7 +24,11 @@ Client chịu trách nhiệm:
 ## 🚀 HƯỚNG DẪN CHẠY
 
 ### Cài đặt
-Sao chép file 'config.properties.example' và đổi tên thành 'config.properties' để cấu hình các biến môi trường.
+Từ thư mục `source/client`, sao chép file mẫu và điền thông tin kết nối:
+
+```bat
+copy src\main\resources\config.properties.example src\main\resources\config.properties
+```
 
 ### Chạy chương trình
 Từ thư mục `source/client`, dùng script trên Windows:
