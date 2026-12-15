@@ -1,10 +1,11 @@
 package com.cardgame.client.view.components;
 
-import javax.swing.JPanel;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+
+import javax.swing.JPanel;
 public class RoundedPanel extends JPanel {
     private final Color color;
     public RoundedPanel(Color color) {

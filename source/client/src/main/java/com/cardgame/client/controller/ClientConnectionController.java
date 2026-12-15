@@ -1,5 +1,6 @@
 package com.cardgame.client.controller;
 
+import com.cardgame.client.util.Config;
 import com.cardgame.client.network.NetworkClient;
 import com.cardgame.client.view.MainFrame;
 import com.cardgame.client.util.TerminalLog;
@@ -18,10 +19,8 @@ public final class ClientConnectionController {
             view.networkClient.close();
         }
 
-        String host = System.getProperty("cardgame.host",
-                System.getenv().getOrDefault("CARDGAME_HOST", "10.199.133.152"));
-        int port = Integer.getInteger("cardgame.port",
-                Integer.parseInt(System.getenv().getOrDefault("CARDGAME_PORT", "5000")));
+        String host = Config.getServerHost();
+        int port = Config.getServerPort();
 
         view.networkClient = new NetworkClient(host, port,
                 message -> SwingUtilities.invokeLater(() -> view.handle(message)),

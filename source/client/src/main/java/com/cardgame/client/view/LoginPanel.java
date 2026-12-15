@@ -32,7 +32,7 @@ public final class LoginPanel {
         if (statusLabel != null) statusLabel.setText(" ");
     }
 
-    /** Hiện lỗi đỏ ngay trên form; mật khẩu bị xóa và con trỏ quay lại ô mật khẩu (quy ước chung của web). */
+    /** Hiện lỗi đỏ ngay trên form; mật khẩu bị xóa và con trỏ quay lại ô mật khẩu. */
     public static void showError(String message) {
         if (passField != null) {
             passField.setText("");
