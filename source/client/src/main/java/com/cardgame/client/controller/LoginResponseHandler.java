@@ -8,8 +8,8 @@ import com.cardgame.client.view.LoginPanel;
 import com.cardgame.client.view.RegisterPanel;
 import com.cardgame.client.view.LobbyPanel;
 
-public final class AuthResponseHandler {
-    private AuthResponseHandler() {}
+public final class LoginResponseHandler {
+    private LoginResponseHandler() {}
 
     public static void handle(MainFrame owner, ObjectNode m) {
         String type = Json.str(m, "type");

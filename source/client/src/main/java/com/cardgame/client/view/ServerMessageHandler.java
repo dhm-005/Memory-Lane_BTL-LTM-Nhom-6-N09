@@ -2,7 +2,7 @@ package com.cardgame.client.view;
 
 import com.cardgame.client.network.ProtocolMessageType;
 import tools.jackson.databind.node.ObjectNode;
-import com.cardgame.client.controller.AuthResponseHandler;
+import com.cardgame.client.controller.LoginResponseHandler;
 import com.cardgame.client.controller.RoomResponseHandler;
 import com.cardgame.client.controller.GameResponseHandler;
 import com.cardgame.client.controller.DataResponseHandler;
@@ -15,12 +15,12 @@ final class ServerMessageHandler {
         ObjectNode m = message;
         String type = Json.str(message, "type");
         switch (type) {
-            case ProtocolMessageType.ERROR -> AuthResponseHandler.handle(owner, m);
-            case ProtocolMessageType.LOGIN_FAILED -> AuthResponseHandler.handle(owner, m);
-            case ProtocolMessageType.LOGIN_OK -> AuthResponseHandler.handle(owner, m);
-            case ProtocolMessageType.LOGOUT_OK -> AuthResponseHandler.handle(owner, m);
-            case ProtocolMessageType.PASSWORD_CHANGED -> AuthResponseHandler.handle(owner, m);
-            case ProtocolMessageType.SESSION_REPLACED -> AuthResponseHandler.handle(owner, m);
+            case ProtocolMessageType.ERROR -> LoginResponseHandler.handle(owner, m);
+            case ProtocolMessageType.LOGIN_FAILED -> LoginResponseHandler.handle(owner, m);
+            case ProtocolMessageType.LOGIN_OK -> LoginResponseHandler.handle(owner, m);
+            case ProtocolMessageType.LOGOUT_OK -> LoginResponseHandler.handle(owner, m);
+            case ProtocolMessageType.PASSWORD_CHANGED -> LoginResponseHandler.handle(owner, m);
+            case ProtocolMessageType.SESSION_REPLACED -> LoginResponseHandler.handle(owner, m);
             case ProtocolMessageType.LOBBY_UPDATE -> RoomResponseHandler.handle(owner, m);
             case ProtocolMessageType.ROOMS -> RoomResponseHandler.handle(owner, m);
             case ProtocolMessageType.ROOM_CANCELLED -> RoomResponseHandler.handle(owner, m);

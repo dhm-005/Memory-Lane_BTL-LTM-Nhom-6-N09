@@ -19,7 +19,7 @@ public final class LoginPanel {
     private static JPasswordField passField;
     private static JLabel statusLabel;
 
-    /** Xóa toàn bộ ô nhập và thông báo lỗi. */
+    /* Xóa toàn bộ ô nhập và thông báo lỗi. */
     public static void clearFields() {
         if (userField != null) {
             userField.setText("");
@@ -32,7 +32,7 @@ public final class LoginPanel {
         if (statusLabel != null) statusLabel.setText(" ");
     }
 
-    /** Hiện lỗi đỏ ngay trên form; mật khẩu bị xóa và con trỏ quay lại ô mật khẩu. */
+    /* Hiện lỗi đỏ trên form; mật khẩu bị xóa và con trỏ quay lại ô mật khẩu. */
     public static void showError(String message) {
         if (passField != null) {
             passField.setText("");
@@ -47,7 +47,7 @@ public final class LoginPanel {
         }
     }
 
-    /** Đặt con trỏ vào ô tên đăng nhập khi mở trang. */
+    /* Đặt con trỏ vào ô tên đăng nhập khi mở trang. */
     public static void focus() {
         if (userField != null) SwingUtilities.invokeLater(() -> userField.requestFocusInWindow());
     }
@@ -115,7 +115,7 @@ public final class LoginPanel {
         // ===== CỘT PHẢI: form =====
         JPanel form = owner.vertical();
 
-        // Logo gọn, chỉ hiện khi cửa sổ hẹp và cột minh họa bị ẩn
+        // Logo chỉ hiện khi cửa sổ hẹp và cột minh họa bị ẩn
         JPanel compactBrand = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         compactBrand.setOpaque(false);
         JLabel brandText = new JLabel("MEMORY DUEL");
